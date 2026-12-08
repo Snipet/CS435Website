@@ -732,8 +732,8 @@ async function auditRoute(page, route, themeName) {
 		}
 	}
 
-	// The review list: some lines checked.
-	if (route === 'midterm') {
+	// The review lists: some lines checked.
+	if (route === 'midterm' || route === 'final') {
 		await page.goto(url);
 		await page.eval(() => {
 			const boxes = [...document.querySelectorAll('main input[type="checkbox"]')].filter(

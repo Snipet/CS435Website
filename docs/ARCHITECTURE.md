@@ -54,6 +54,40 @@ src/
                               optimize, codegen, run, interpret, compile, runtime, samples;
                               courseAst.ts (the tree in the course's AST classes) and visitor.ts
                               (IVisitor, accept, and traces of three visitors)
+      bison/                  bison grammar files and syntax-directed translation (§4.6): types (the
+                              spec, values, action code), reader (scanBison, readBison: declarations,
+                              rules, mid-rule rewrite, bison's checks), code (the C of actions),
+                              interpret (runs an action: values, printf, lookup/insert, new), scan
+                              (the Calculator.l-style scanner of the input), parser (the LR(1) parser
+                              with bison's precedence and defaults, bison's conflict counts),
+                              translate (the parse with the value stack, step by step), tree (a node
+                              value as a tree), lecture (the grammar in lecture notation for links)
+      scope/                  symbol tables and the semantic analyzer (§4.7): syntax (scanner), ast,
+                              parse (its own recursive-descent parser for the C-like language), types
+                              (Type, printType, convert), symtab (ListOfTables = Method 1,
+                              TableOfLists = Method 2), resolve (phase 1 with its trace), typecheck
+                              (phase 2 with its trace), dynamic (a run from main under dynamic
+                              scoping), analyze (parse + both phases), deck (the decks' programs)
+      activation/             activation records (§4.8): syntax (lexer, markers, parser), check
+                              (types, arity, call sites and their markers, readProgram), run (the
+                              interpreter and its trace), analyze (read, run, number the markers),
+                              steps (tree, stack of ARs and the sentence of each step), alignment
+                              (data, word-aligned layout, byte cells), samples
+      stack-machine/          stack machines (§4.9): expr (parser, printer, values), codegen (the three
+                              machines' code, each line tagged with its subexpression), machine (runs,
+                              traces, formatStack), invariants (slide 50 at every subexpression), index
+                              (compileExpression)
+      igen/                   intermediate code generation (§4.10): ast (nodes, preorder ids, paths),
+                              parse (scanner, parser, diagnostics, caps), print (expressions, short
+                              forms with …), igen (the generator: code, calls, temporaries, trace;
+                              both modes), rules (the slides' rule cards, bindings, line texts)
+      tac/                    three-address code and optimization (§4.11): types, parse (scanner,
+                              parser, printer), blocks (leaders, basic blocks, CFG, flow graph), local
+                              (the local passes), peephole (the MIPS rules), constprop and liveness
+                              (global dataflow), regalloc (RIG, coloring, spilling), samples (the
+                              decks' programs)
+      cache/                  a fully associative LRU cache (cache.ts) and the loop interchange
+                              example of Register Allocation, slides 51–52 (loops.ts) (§4.12)
     components/
       layout/                 header, footer, theme toggle
       ui/                     generic UI kit (buttons, panels, tabs, inputs, stepper…)
@@ -61,6 +95,12 @@ src/
       grammar/                grammar views (§5.2a): GrammarEditor, ParseTreeView + tree-layout.ts,
                               DerivationChain, TokenStream, lr-item.ts + LrItem + LrState (LR items
                               and state boxes), grammar-classes.ts + GrammarClasses (slide 26)
+      cfg/                    control-flow graphs and three-address code (§5.2b): CfgView +
+                              cfg-layout.ts, TacListing, tac-highlight.ts, code.ts (reading code and
+                              names typed in)
+      review/                 review lists (the midterm's, the final's): list.ts (topics, groups,
+                              chips), checklist.ts (line ids, views, tallies), ReviewList.svelte (the
+                              page of a list, with its checklist)
     tools/
       types.ts                ToolMeta
       registry.ts             glob-imports catalog/*.ts
@@ -72,9 +112,10 @@ src/
     checklist.ts              checklists kept in the browser (localStorage, versioned keys)
   routes/
     +page.svelte              home: tools grouped by compiler stage
-    notation/+page.svelte     notation reference; examples in grammar-notation.ts, parsing-notation.ts
+    notation/+page.svelte     notation reference; examples in grammar-, parsing- and backend-notation.ts
     midterm/+page.svelte      midterm review list; topics.ts holds the list and its links,
-                              checklist.ts the line ids and views of its checklist
+                              checklist.ts its checklist (the shared one on this list)
+    final/+page.svelte        final review list; topics.ts holds the list, its links and its checklist
     <slug>/+page.svelte       one route per tool
     <slug>/page.spec.ts       the page rendered on the server, opened on a link (linked-page.ts)
     linked-page.ts            for those specs: loads a state into a page as a link does, and
@@ -136,6 +177,113 @@ The tools, by route, in the order of the home page (`ToolMeta.stage`, then
   (`override.ts`), bison's Parser.output (`bison-report.ts`), reading a bison
   file (`bison-import.ts`), and the grammar's classes (`classes.ts`); computed
   in a worker.
+
+- `sdt` (Syntax-Directed Translation): a bison grammar file (`.yy`) with
+  semantic actions run on an input (Parsing with Bison). The scanner of the
+  input is made from the grammar file's tokens, as Calculator.l is (slide 11),
+  with the number and identifier tokens chosen on the page. The canonical
+  LR(1) parser settles conflicts with %left/%right/%nonassoc and %prec, and
+  then with bison's defaults. Each reduction runs its action on `$1` … `$n` to
+  compute `$$`. The page has four tabs. Steps (`TracePanel`) has the stack
+  with the value under each symbol, the input left with yylval, the action and
+  `$$`, and the current step in full (`StepDetail`: the handle's cells as
+  `$1` … `$n`, the action's effects). The rule reduced and its action are
+  marked in the grammar file (`highlight.ts`, `focusSpans`). Result has the
+  value, the %parse-param tree or the value tree drawn with `ParseTreeView`,
+  the output and the symbol table. Rules lists the rules as bison numbers
+  them, the conflicts and how they are settled, and the symbols with their
+  numbers and types. Scanner shows the rules as flex writes them and the
+  tokens of the input. The page links to LR(1) Parser Builder and to
+  Conflicts & Precedence on the grammar in lecture notation (`lectureLink`).
+  Everything is computed synchronously in `$derived` (the C- grammar's LR(1)
+  automaton, 372 states, takes about 30 ms).
+
+- `symbol-table` (Symbol Tables): the two-phase semantic analyzer of Semantic
+  Analysis and Symbol Tables on a small C-like program, one tab per view.
+  Phase 1 step by step (enter scope, declare, use, exit scope): the program
+  with the step marked (`ProgramView`), the symbol table after the step as
+  Method 1, a list of hash tables drawn back (current scope) to front as on
+  slide 26 (`ListOfTables`), and as Method 2, a hash table of lists as on
+  slide 33 (`TableOfLists`), each with the operations of the step in the words
+  of slides 27–28 and 35–36 and the running times of slides 30 and 37
+  (`view.ts`, `listOps`/`hashOps`); the uses linked and the declarations made
+  so far; the errors with the step that finds each. Phase 2 step by step: each
+  expression typed from the leaves up and each statement checked, with the
+  rule applied (slides 38–41). Static against dynamic scoping: the program run
+  from main, the active functions with their declarations, the output, and
+  each use of a variable bound statically (phase 1) beside the declarations it
+  bound to in the run (slides 15–17). Rules: C- and C++, or Java (slides 9–12,
+  18, 39). The analysis runs on the main thread (`analyze` on every edit; the
+  last program without syntax errors stays shown, dimmed).
+- `igen` (Intermediate Code Generation): a program of expressions, one per line
+  or separated by `;`, translated into three-address code with igen(e, t)
+  (Code Generation, slides 12–21), step by step, a step per line of a rule (a
+  `new_temp()`, a `new_label()`, a call of igen or igen_addr, an `emit`). The
+  AST (`ParseTreeView`; nodes not reached yet dimmed, the node of the call in
+  focus marked), the calls (`TraceList`, each with its e and t, indented under
+  its caller and followed by the lines its rule runs), the code as it grows
+  (`CodeList`, the instructions of the call in focus and of the calls under it
+  marked) and the rule of the call in focus as the slide writes it
+  (`RuleCard`, its line marked and its names bound: e1, t, t1, L_false, S).
+  Selecting a node, a trace line or an instruction focuses the call it
+  belongs to. Options: Mode (Rules / Operands in place), the form of while
+  (top-test, slide 19 / loop inversion, slide 20) and S (slides 16–17); a
+  table counts temporaries and instructions in both modes (slide 22).
+  `generatedTac(state)` (`output.ts`) gives the code as text for the "Open in"
+  links to Local Optimizations, Global Dataflow Analysis and Register
+  Allocation.
+- `local-opt` (Local Optimizations): three-address code with the variables
+  live at its end; the passes of the deck applied one at a time or until none
+  changes the code (`model.ts`), each shown as the code before and after with
+  the instructions it changed; the leaders, basic blocks and control-flow graph
+  of the code; the peephole rules on MIPS code, step by step.
+- `dataflow` (Global Dataflow Analysis): constant propagation of one variable
+  and liveness on the control-flow graph, one update at a time, with the values
+  at the points of the graph and on its edges (`model.ts`), the table of
+  values, and the rule each update used; the constants used where a variable
+  is one, and the dead assignments removed.
+- `stack-machine` (Stack Machines): an expression compiled for the stack
+  machine, the stack machine with an accumulator and x86-64 (Run-time
+  Environments, slides 42–53), one tab each, the code run step by step as the
+  Code | Acc | Stack table of slide 52 (`TraceTable`); the expression tree and
+  the table point at each other: the subexpression in focus (pointed at or
+  selected) marks its code as e₁, e₂ and its own instructions (`view.ts`,
+  `rowParts`), and `SubexpressionPanel` lists its code as the scheme of slide 50
+  does, with the machine before and after it and the invariants checked; the
+  two machines compared on the expression beside the slides' points
+  (`ComparisonPanel`). `ExprTree.svelte` draws the tree with
+  `layoutTree`/`treeSizing`/`neighborOf` from `components/grammar` (it needs
+  hover, which `ParseTreeView` has not).
+- `register-allocation` (Register Allocation): k registers for the temporaries
+  of three-address code by graph coloring (`theory/tac/regalloc`): the live
+  sets on the control-flow graph and per statement, the RIG drawn as slide 15
+  draws it (`RigView.svelte`, `layoutRig` in `view.ts`) with each temporary's
+  neighbors and the fewest colors, the coloring heuristic step by step with its
+  stack (`coloringFrames`), where the next node to remove and the spill
+  candidate can be picked (`choiceAt`, `chooseAt`, written into the state's
+  `order` and `spill`), the rounds of `allocate` (spill code with the loads and
+  stores marked, then liveness, RIG and coloring again), the code with
+  registers, and a Memory and caches view (slide 3's hierarchy, slides 51–52
+  through `theory/cache`); `model.ts` reads the inputs within the tool's
+  limits, `links.ts` opens Global Dataflow Analysis and Local Optimizations on
+  the code.
+- `activation-records` (Activation Records): a program in the Cool-like
+  notation of Run-time Environments (slides 14, 15, 25) run step by step, a
+  step per call or return; four tabs. **Activations**: the activation tree as
+  it grows (slides 17–20, `ParseTreeView`, the running activation marked, the
+  one just returned marked as matched, finished ones dimmed; labels `f` as the
+  slides write them or `f(3)` with the Arguments toggle) beside the stack of
+  ARs (`StackView`: Main on top, each AR under its caller's, the fields of
+  slide 25 in cells, control links as arrows into the caller's AR, the AR just
+  popped drawn apart with its result in it, as on slide 29). **Lifetimes**: a
+  bar per activation from its call to its return (slides 11–13,
+  `LifetimeChart`). **Memory layout**: the pictures of slides 6, 21, 33 and 38
+  with the live ARs in the stack and the growth arrows, what each part holds,
+  and the ELF sections of slide 35 (`MemoryView`). **Alignment**: data, one
+  per line, placed at word boundaries on 4- or 8-byte words, as a byte grid
+  and a table of offsets and padding (slides 39–41, `AlignmentView`). The call
+  site of the step shown is marked in the editor and in the list of return
+  addresses (`CallSites`).
 - `tiny-vm` (TINY Machine): TM programs, their registers and memory, step by
   step; `machine.ts` is the machine the C- compiler runs.
 
@@ -144,8 +292,9 @@ needed) `src/lib/tools/<slug>/` for tool-specific components, presets and
 logic. Tools never edit each other's folders. Anything two tools need goes into
 `theory/` or `components/`.
 
-`notation/` and `midterm/` are reference pages, not tools: no catalog entry, no
-`ToolPage`, no `syncToHash` state (their URL hash is an in-page anchor). The
+`notation/`, `midterm/` and `final/` are reference pages, not tools: no
+catalog entry, no `ToolPage`, no `syncToHash` state (their URL hash is an
+in-page anchor). The
 notation page ends each section of "LL(1) and bottom-up parsing" with a link
 that opens the section's example in the tool that runs it (`sectionTools` in
 `notation/parsing-notation.ts`, built with `toolLink` from `LinkStates` shapes
@@ -161,8 +310,24 @@ and a tool never imports from the page. Its spec checks every linked state
 against the tool's own hash validator and loader, every tool slug against the
 registry and `LinkStates`, and every notation anchor against the notation page.
 
-Every line of the review list has a checkbox. A line's id is its text and the
-texts of the lines above it (`midterm/checklist.ts`), so an edit of the list
+The final page does the same for the final review list
+(`src/routes/final/topics.ts`). A topic both lists have links where the
+midterm page links it: `same(id)` takes the links of the midterm line with
+that id (its spec checks that each such line is on the midterm list). Its
+other links open the tools of the later decks on their presets, read from
+those tools' `presets.ts`, and the sections of the notation page's last group
+(`BACKEND_NOTATION`). The notation page ends each section of that group with
+a link that opens its example in the tool that runs it (`backendLinks` in
+`notation/backend-notation.ts`, built with `toolLink` and checked against
+each tool's validator).
+
+Both review pages draw their list with `ReviewList`
+(`$lib/components/review/`), which takes the groups, the lines, the facts of
+the list ("Exam", "Last revised"), the name its checks are stored under and a
+function that turns a line's links into chips.
+
+Every line of a review list has a checkbox. A line's id is its text and the
+texts of the lines above it (`components/review/checklist.ts`), so an edit of the list
 keeps the checks of the lines it leaves alone. The checks and the view options
 are kept in `localStorage` through `$lib/checklist.ts`, which guards every
 access (a blocked or full storage leaves the checks in memory, and the page
@@ -497,6 +662,159 @@ The notation page ("LL(1) and bottom-up parsing") shows each item below.
   `LR(k) ⊃ LR(1) ⊃ LALR(1) ⊃ SLR ⊃ LR(0)`; `LL(k) ⊂ LR(k)`, `LL(1) ⊂ LR(1)`,
   `LL(0) ⊂ LR(0)`, the LL classes crossing the LR classes in between; "Simple
   LR (SLR)", "Look-ahead LR (LALR)".
+
+### 3.11 Syntax-directed translation and symbol tables
+
+- **bison names** are written as bison writes them: `$end` for the end of the
+  input, rule 0 `$accept: exp $end`, rules numbered from 1 in file order,
+  items `exp: exp • '+' term` (bison style, `:` and `•`), character tokens
+  quoted (`'+'`), and the conflict messages
+  `warning: 1 shift/reduce conflict [-Wconflicts-sr]` and
+  `Conflict between rule 2 and token '+' resolved as reduce (%left '+').`
+  (Parsing with Bison, slides 12–14; Parser.output, Bottom-up Parsing III,
+  slide 28).
+- **The stack** is written bottom first. The bottom pair (state 0) is `$`, as
+  in the Stack column of the other parsing tools. Each symbol has its
+  semantic value under it, and the value is blank when the symbol has none (a
+  token without yylval, an empty rule without an action).
+- **Mid-rule actions** are named as bison names them (slide 9). The rule
+  `$@N: %empty` comes just before the rule the action is in, with N counted
+  over the whole file. It is `@N` when the action's value is used (the action
+  sets `$$`, or a later action of the rule reads its `$k`). The rule it is in
+  numbers it as one of its symbols, so `A: B { m } C { f }` has `$1` = B,
+  `$2` = the mid-rule action, `$3` = C.
+- **Values** are written as C writes them: `11`, `2.5`, `'a'`, `"x"`. A node
+  made by `new Name (args)` is written `Name #id` in cells, and its tree is
+  drawn with the deck's node names (`If` over `E1` and `If`, slide 14), with
+  strings and characters unquoted in the leaves. A value the interpreter does
+  not compute is written as code (`StmtK`, `f (2)`, `nullptr`).
+- **Step texts**: `Shift ID, with yylval = "x": action[0, ID] = shift 2.`,
+  `Reduce by rule 8, factor: ID. The action gives $$ = 3. factor is pushed
+with it; goto state 6.`, `… No action: $$ = 3, bison’s default $$ = $1.`,
+  `Accept: the input is an exp, and its value is 11.`, and
+  `Syntax error: action[s, t] is blank. yyparse calls yyerror ("syntax
+error") and returns 1.` State numbers are those of the canonical LR(1)
+  automaton (`lr1Automaton`), the numbering the LR(1) Parser Builder shows.
+  bison's own LALR(1) numbers are not used.
+- **In lecture notation** (links to the parsing tools), character literals
+  become their character (`'+'` → `+`), string literals become their string,
+  and `$@N` / `@N` become `M1`, `M2`, … A name the notation would read
+  differently is primed until it is new.
+- Deck 16 (Parsing with Bison) has no printed slide numbers. Its citations
+  count pages 1–14.
+- **Symbol-table entries** are written `name: type, level` (`x: int, 2`,
+  `f: (int, int) → void, 0`), Method 2 list items `type, level` joined by `→`
+  innermost first (`x: int, 2 → double, 1`); function types are the parameter
+  types, `→`, the return type, with the parentheses dropped for one parameter
+  (`int → void`, Semantic Analysis and Symbol Tables, slide 33).
+- Method 1 is drawn as slide 26 draws it: the back of the list (the current
+  scope) on the left, arrows toward the front (the global scope).
+- Declaration and use nodes keep the slides' class names: VarDecl, FunDecl,
+  ParamDecl; VarExpr, CallExpr (slides 6–7). Kinds of names as slide 9 names
+  them: variable, function or class-member function, class name, member of a
+  class.
+- Scope rules where the deck is silent are listed with the engine (§4.7):
+  static scoping, declare before use, one declaration of a name per scope, a
+  function's parameters and body in one scope.
+
+### 3.12 Three-address code, flow graphs and dataflow
+
+The notation page shows these in its last group ("Run time, code generation
+and optimization").
+
+- **Three-address code** as Code Generation, slide 10 gives its grammar:
+  `x := y op z`, `x := op y`, `x := y`, `x := *y`, `*x := y`, `param x`,
+  `call f`, `return [ x ]`, `if x relop y goto L`, `L:`, `goto L`; constants
+  may stand where an id is read. The decks also write `t := call f, n` (Code
+  Generation, slide 21), `f := load fa` and `store f, fa` (Register
+  Allocation, slide 42), and branches without a condition (Register
+  Allocation, slide 13): `if … goto L` (`...` is read as `…`). `=` is read as
+  `:=` with an info diagnostic. One instruction per line or `;`; a label stands
+  alone at the margin or in front of an instruction; `#` and `//` start
+  comments. Printed code puts labels at the margin and indents the rest by two
+  spaces when there are labels.
+- **Operators.** `+ - * / % ** << >>`, the relops `< <= > >= == !=`, unary
+  `-` and `!`. Arithmetic is on integers; `/` truncates toward zero.
+- **igen rules** are quoted as on Code Generation, slides 12–21:
+  `igen(e1 + e2, t) =`, then `t1 = new_temp()`, `igen(e1, t1)` and
+  `emit(t := t1 + t2)`, with the slide comments (`# base address`,
+  `# effective address`, `# Address only!`, `# 0 represents void`) and the
+  slide titles ("Naive top-test", "Loop inversion / bottom-test", "Function
+  call"). Temporaries are `t1, t2, …` and labels `L1, L2, …`; the rules' own
+  names (`t_val`, `t_addr`, `L_false`, `L_end`, `L_test`, `L_exit`, `L_body`)
+  appear beside their values ("L_false = L1"), never in the code. The element
+  size is `S` (slides 16–17). "Operands in place" names the slide-13 form,
+  "Rules" the slide-12 discipline of one temporary per operand.
+- **Flow graphs** as the decks draw them (Local Optimizations, slide 6; Global
+  Optimizations, slides 4–16; Register Allocation, slide 13): a box per basic
+  block, its instructions top to bottom, without labels and `goto`, a branch
+  shown as its condition (`B > 0`); `entry` and `exit` nodes; blocks named
+  B1, B2, … in program order (the site's names). A leader is the first
+  instruction, a label, or an instruction after a jump; a call does not end a
+  block. Labels after the last instruction stand for the exit.
+- **Dataflow values.** `C(x, s, in)`, `C(x, s, out)` with ⊥, a constant, ⊤
+  (Global Optimizations, slide 15), drawn `X = 3` at the points between
+  statements and on the edges into a block with several predecessors.
+  Liveness `L(x, s, in)`, `L(x, s, out)`, drawn as the set of live variables
+  `{a,c,f}` (Register Allocation, slide 13), on the edges out of a block with
+  several successors. Rules are numbered as the slides number them (1–8 and
+  1–4).
+- **Registers** are `r1`, `r2`, … (Register Allocation, slides 19–21); a RIG
+  node is labeled with its register on the outer side (`r1 f`, `a r2`), and a
+  node whose neighbors use all k registers with `?` (slide 41). The stack of
+  the coloring heuristic is written `Stack: {f, e, b, c, d, a}`, top first,
+  names separated by `, ` (slides 25–41); live sets have no spaces,
+  `{b,c,e,f}` (slide 13). Spill code is `f := load fa` before each
+  instruction that reads f and `store f, fa` after each that writes it; the
+  memory location of f is `fa` (slide 42).
+- **Memory hierarchy** as slide 3 of Register Allocation gives it: Registers
+  ~1 cycle, 1 KB – 4 KB; Cache (L1 / L2 / L3) 4 – 50 cycles, 32 KB – 256 MB;
+  Main Memory (DDR5) 150 – 300 cycles, 16 GB – 128+ GB; NVMe SSD Storage
+  50k – 200k cycles, 512 GB – 8+ TB (latency on a 5 GHz CPU).
+
+Defaults where the decks are silent:
+
+- Constant propagation analyzes one variable at a time, as the slides do, so
+  rule 7 covers every right-hand side but a constant (`x := y` gives ⊤ even
+  where y is a constant).
+- Liveness needs the variables live when the code ends; a tool asks for them
+  (absent: every variable). An assignment whose temporary is never read still
+  interferes with the temporaries live right after it.
+- Coloring removes the node with the fewest neighbors first (ties in name
+  order, `t2` before `t10`); the spill candidate is the node with the most
+  neighbors. A slide's own order can be replayed.
+
+### 3.13 Run time and stack machines
+
+- **Activation records** (Run-time Environments, slide 25): the fields result,
+  argument (one per parameter), control link, return address, in that order.
+  A result not yet known is written `(result)`. Return addresses are named by
+  markers `(*)`, `(**)`, `(***)`, … written after a call, never by code
+  addresses.
+- **Activation trees** (slides 14–20): the root and its AR are labeled
+  `Main`; other activations take the method's name (`f`, `g`). The labels
+  `f(3)` with arguments are the site's (the Arguments toggle).
+- **Memory pictures** follow slide 7: low address at the top, high address at
+  the bottom. The parts are named `Code`, `Other Space`, `Static Data`,
+  `Stack` and `Heap`, with the slides' titles ("Memory Layout", "Revised
+  Memory Layout", "Memory Layout with Static Data", "Memory Layout with
+  Heap"). The stack grows down the page toward the heap, and the heap grows up
+  toward the stack. A stack of ARs is drawn the same way, as slides 26 and 29
+  draw it: Main on top, each AR under its caller's. ELF sections as slide 35
+  names them: `.text`, `.rodata`, `.data`, `.bss` (the .data/.bss split,
+  initialized vs zero-filled, is the usual ELF one; the slide only says "or").
+- **Stack-machine code** (slides 42–47): `push i` and `add`; `sub` and `mul`
+  are the site's names for `-` and `*`, the element under the top (pushed
+  first) being the left operand. **Accumulator code** as slides 49–52 write
+  it: `acc ← 3`, `push acc`, `acc ← acc + tos`, `pop` (the arrow is U+2190);
+  the long form `acc ← acc + top_of_stack (tos)` is slide 49's. With `-` the
+  operation is `acc ← tos - acc` (tos is e₁, the accumulator e₂).
+- A stack is written top first with `<init>` (what was on the stack before
+  the code) at the bottom: `7, 3, <init>`; an empty one is `<init>`. A trace
+  has one row per instruction with the machine _after_ it (slide 52).
+- The scheme's operands are `e₁`, `e₂` and the operator `op`, as slide 50
+  writes `op(e₁, …, eₙ)`; slides 42–53 do not write `cgen`, so the tools do
+  not either.
 
 ## 4. Engine API (src/lib/theory)
 
@@ -2186,6 +2504,809 @@ IVisitor`, `void visit (XNode* node) override`, `node->field->accept
 - **Plain data.** A `Compilation` holds objects, arrays and Maps only, so it
   survives a structured clone (§5.4).
 
+### 4.6 Bison grammar files and syntax-directed translation (`theory/bison/`)
+
+```ts
+// types.ts
+type Value = { kind: 'int'; value } | { kind: 'real'; value } | { kind: 'char'; value }
+  | { kind: 'string'; value } | { kind: 'node'; id; name; args: Value[] }
+  | { kind: 'symbolic'; text; prec } | { kind: 'stream'; name } | { kind: 'unset' };
+UNSET
+interface ActionCode { code; span; start; statements: Stmt[] | null; unread: string | null;
+  refs: DollarRef[]; setsResult }
+interface BisonRule { id /* bison: id + 1 */; lhs; rhs; rhsSpans; action: ActionCode | null;
+  midrule: { parent; position } | null; prec; span; lhsSpan; empty }
+interface BisonSymbol { name; kind: 'token' | 'nonterminal'; literal; type; number; span; midrule }
+interface BisonSpec { prologue; union: { fields: UnionField[]; span } | null; symbols; precedence:
+  PrecedenceLine[] /* level 1 lowest */; start; params: ParseParam[]; expect: { sr; rr };
+  rules /* bison's order */; epilogue; grammar: Grammar /* production ids = rule ids */ }
+interface BisonRead { spec: BisonSpec | null; diagnostics }
+
+// reader.ts
+scanBison(text): { tokens: YyToken[]; diagnostics }    // the editor's highlighter uses it
+readBison(text): BisonRead
+ruleText(rule)                     // `exp: exp '+' term`, `@1: %empty`
+charLiteralName(c), stringLiteralName(s)
+
+// code.ts
+readAction(code, start, params?): ActionRead   // { statements | null, unread, unreadSpan, refs,
+                                               //   setsResult, diagnostics }
+
+// interpret.ts
+runAction(statements, ctx: ActionContext): ActionRun   // { result, effects, diagnostics, failed }
+type Effect = output | lookup | insert | call | param | node   // each with its span
+formatValue(v), formatReal(x), formatNode(v), printf(format, args, warn)
+DEFAULT_NODE_LIMIT = 20_000, DEFAULT_OUTPUT_LIMIT = 100_000, SYMBOLIC_LIMIT = 160
+
+// scan.ts
+interface TokenClasses { number: string | null; identifier: string | null }
+defaultClasses(spec), classCandidates(spec), scannerRules(spec, classes): ScanRule[]
+scanInput(spec, classes, text): { tokens: InputToken[]; diagnostics }   // InputToken: name, lexeme,
+                                                                        // value (yylval), span, rule
+MAX_INPUT_TOKENS = 2000
+
+// parser.ts
+buildParser(spec, { maxStates? }): BisonParser   // { spec, automaton, table, conflicts:
+                                                 //   ConflictReport[], unresolved: { sr, rr },
+                                                 //   summary, diagnostics }
+interface ConflictReport { states; token; kind; items: [string, string]; rules; chosen;
+  chosenRule; by: 'precedence' | 'default'; text }
+bisonTable(automaton, spec), settleAll(…), bisonItem(aug, item), tokenName(t)
+END_NAME = '$end', ACCEPT_NAME = '$accept'
+
+// translate.ts
+translate(parser, tokens, { symbols?, maxSteps? }): Translation
+interface Translation { tokens; steps: TranslationStep[]; outcome: 'accept' | 'error' | 'limit';
+  value; params; symbols; output: OutputChunk[]; tree: ParseNode | null; diagnostics }
+interface TranslationStep { kind: 'shift' | 'reduce' | 'accept' | 'error' | 'limit';
+  stack: StackCell[] /* before the step, bottom first */; next; lookup: { state; token };
+  shift; rule; goto; refs: { cell; n }[] /* $n → stack cell */; result;
+  source: 'action' | 'default' | 'empty' | 'unread' | null; effects; diagnostics; failed; text;
+  symbols | null; params | null /* after the step, when it changed them */ }
+readSymbolTable(text)              // `name = value` lines: numbers, 'c', "s"
+symbolsAt(t, i, initial), paramsAt(t, i), outputAt(t, i), resultText(step)
+TRACE_CELL_BUDGET = 1_000_000
+
+// tree.ts
+valueTree(v, maxNodes = MAX_TREE_NODES /* 400 */): { tree: ParseNode; nodes; truncated } | null
+treeText(tree)                     // `If(E1, If(E2, S1, S2))`; leafText(v)
+
+// lecture.ts
+lectureForm(spec): { grammar /* lecture notation */; precedence /* bison lines */; names }
+lectureTokens(form, tokenNames)    // `ID + NUM`
+```
+
+- **The grammar file** (slides 2–11): the prologue `%{ … %}`, the declarations
+  (`%token` with types and aliases, `%type`, `%union`, `%left`, `%right`,
+  `%nonassoc`, `%start`, `%parse-param`, `%expect`, `%expect-rr`;
+  `%precedence`, `%glr-parser`, `%define api.value.type` and other
+  directives get a warning that they are not read), `%%`, the rules
+  (alternatives, `%empty`, `%prec`, character and string literals, actions at
+  the end and in the middle), and the epilogue. Tokens are numbered as bison
+  numbers them: a character literal by its code, named tokens from 258 in
+  order of declaration. The checks use bison's wording where bison has one: a
+  symbol used but not defined as a token and with no rules, a rule for a
+  token, `$n` out of range, `$$` or `$n` without a declared type when there
+  is a `%union`, a type clash on a default action, a start symbol that derives
+  no sentence. Every diagnostic has the span of the text it is about.
+- **Actions** are read as C expression statements: constants, `$$`, `$n`,
+  `$<type>n`, names, member calls (`symTable.lookup ($1)`),
+  `new Name (args)`, arithmetic, comparisons, `&& || !`, `?:`, `<<` to
+  `cout`/`cerr`, and assignment to `$$` or a `%parse-param` variable. Code
+  with anything else (`if`, loops, declarations, `++`) is shown but not run.
+  The step says why, and `$$ = $1` as bison's default. ints are 32 bits
+  (wrapping, with a note), division truncates, and doubles follow C.
+  `lookup`/`insert` use the page's symbol table. `printf`, `puts`,
+  `putchar` and `cout <<` write output. A call the interpreter does not know
+  gives a symbolic value written as code. An error in an action stops that
+  action, and the parse goes on.
+- **The scanner** (slide 11) is made from the grammar file's tokens. A
+  character literal matches its character, a string literal or alias its
+  string, and a named token its name in lower case (`IF` by `if`). The
+  number token (`[0-9]+`, or with a fraction when its type is a double) sets
+  yylval with `atoi`/`atof`. The identifier token sets yylval with `strdup`.
+  Which tokens these are is chosen by name (NUM, INT, … / ID, NAME, …) and by
+  the `%union` type, and the page can change it. The longest match wins, and
+  on a tie a literal or keyword beats a number or identifier. White space is
+  skipped unless the grammar uses it as a literal.
+- **The parser** is the canonical LR(1) table of `theory/grammar` (the state
+  numbers of LR(1) Parser Builder). Shift/reduce conflicts are settled with
+  the precedence lines (a later line binds tighter, and a rule's precedence is
+  its last token's or its `%prec` token's). What is left is settled by
+  bison's defaults: shift, and the rule written first for reduce/reduce
+  (slides 12–14). `summary` counts the conflicts left in bison's LALR(1)
+  table, as bison reports them: `warning: 1 shift/reduce conflict
+[-Wconflicts-sr]`, or with `%expect n` and a different count
+  `error: shift/reduce conflicts: 2 found, 1 expected` (and with `%expect`
+  alone, reduce/reduce conflicts are expected to be 0). The page cap is
+  `MAX_STATES = 2000` LR(1) states.
+- **The translation** (slides 7–10): a value stack beside the parse stack.
+  bison sets `$$ = $1` before the action runs, and an empty rule without an
+  action leaves `$$` unset. The action of `$@N` reads the values below it
+  on the stack. A syntax error ends the run as `yyparse` does, with no error
+  recovery. Caps: `DEFAULT_PARSE_STEPS` steps, `TRACE_CELL_BUDGET` stack cells
+  over the trace, `DEFAULT_NODE_LIMIT` nodes, `DEFAULT_OUTPUT_LIMIT`
+  characters of output, and `MAX_INPUT_TOKENS` tokens. Each cap that is hit
+  is reported as a diagnostic.
+- **Golden specs**: Calculator.yy gives 11 on `x + 2 * (y - 1)` with x = 3,
+  y = 5 (slides 10–11). The mid-rule example numbers the action `@1` and
+  prints `$1 = 4, $2 = 40, $3 = 2` (slide 9). Slide 12 gives
+  `Plus(X, Plus(X, X))`, and with `%left '+'` it gives `Plus(Plus(X, X), X)`.
+  Slide 13 reduces X to A. Slide 14 gives `If(E1, If(E2, S1, S2))`. The
+  precedence example (slide 4) gives
+  `Minus(Plus(Power(Negate(2), Power(3, 2)), 4), 1)`.
+
+### 4.7 Symbol tables and semantic analysis (`theory/scope/`)
+
+The analyzer of Semantic Analysis and Symbol Tables: phase 1 walks the tree,
+processes the declarations (VarDecl, FunDecl, ParamDecl; slides 6–7) into the
+symbol table and links each use (VarExpr, CallExpr) to its declaration; phase 2
+type-checks (slides 38–41). Both symbol-table implementations run side by side
+and the trace holds both after every step. Every user-input problem is a
+`Diagnostic` with a span; nothing throws.
+
+```ts
+// syntax.ts
+type TokenKind = 'id' | 'keyword' | 'int' | 'double' | 'string' | 'char' | 'punct' | 'ellipsis' | 'eof';
+interface Token { kind; text; span: Span; value?: number | string }
+TYPE_NAMES = ['int', 'double', 'float', 'char', 'bool', 'String', 'void']; KEYWORDS; isTypeName(s)
+span(start, end); lineOf(source, offset)            // 1-based line
+scan(source): { tokens; comments: Span[]; diagnostics }
+// // and /* */ comments; `...` and `…` are one token (the slides' placeholder); errors for an
+// unknown character, an unclosed string, char or comment, a multi-character char, `3abc`.
+
+// ast.ts — every node has `id` (preorder, numbered after the parse) and `span`
+Program { decls: TopDecl[]; nodeCount }   TopDecl = ClassDecl | FunDecl | VarDeclList
+FunDecl { returnType: TypeRef; name; nameSpan; params: ParamDecl[]; body: Block }
+ParamDecl { type; name; nameSpan; array }   VarDeclList { type; decls: VarDecl[] }
+VarDecl { type; name; nameSpan; size: number | null; array; init: Expr | null }
+ClassDecl { name; nameSpan; members: (VarDeclList | FunDecl)[] }
+Stmt = Block | VarDeclList | FunDecl /* nested, slide 33 */ | IfStmt | WhileStmt | ReturnStmt
+     | BreakStmt | ContinueStmt | GotoStmt | LabeledStmt | ExprStmt | SkipStmt /* ... */ | EmptyStmt
+Expr = IntLit | DoubleLit | StringLit | CharLit | BoolLit | VarExpr | CallExpr | BinaryExpr
+     | UnaryExpr | AssignExpr | IndexExpr | MemberExpr (. and ->) | SkipExpr /* ... */
+nodeText(source, node)
+
+// parse.ts
+MAX_NESTING = 200; MAX_SYNTAX_ERRORS = 25
+parseProgram(source): { program: Program | null /* null with syntax errors */; partial: Program;
+                        diagnostics; comments; tokens }
+childrenOf(node): Node[]
+// Recursive descent with panic-mode recovery at ; and }. `id id` starts a declaration; a class
+// name declared anywhere in the program is a type (`Foo is not a type: no class Foo is declared.`).
+// Precedence: = (right) < || < && < == != < < <= > >= < + - < * / % < unary - + ! < postfix () [] . ->
+
+// types.ts
+type Type = prim(int | double | float | char | bool | String | void) | pointer | array(size?)
+          | function { params; ret; variadic } | class | any /* `...` */ | error /* reported */
+printType(t)      // int, char*, int[3], (int, int) → void, int → void, () → void, (String, ...) → int
+typeEquals, isOpen (any/error: every check passes), isNumeric(t, rules), isIntegral, widen
+type Rules = 'c' | 'java'
+convert(from, to, rules): { ok: true; how: 'same' | 'open' | 'widen' | 'narrow' | 'decay'
+                          | 'string' | 'bool' } | { ok: false }
+// int → double widens; double → int narrows in C/C++ only (slide 39); bool mixes with numbers in
+// C/C++ only; an array decays to a pointer; a string literal (String) goes to char*.
+
+// symtab.ts
+type NameKind = 'variable' | 'parameter' | 'function' | 'class' | 'field' | 'method';   // slide 9
+type Namespace = 'name' | 'variable' | 'method' | 'type'
+namespaceOf(kind, rules)   // C-: one namespace (slide 20); Java: variables, methods, types (slide 10)
+interface Entry { name; type; level; decl /* node id */; kind; namespace }
+entryText(e)   // `x: int, 2`        itemText(e)   // `int, 2`
+interface TableState {
+	level: number;                          // −1 before the global scope is entered
+	list: Entry[][];                        // Method 1: list[0] = front (level 0), last = back
+	hash: { name; items: Entry[] }[];       // Method 2: innermost declaration first
+}
+class ListOfTables  // Method 1 (slides 25–30): enter() adds a table at the back; lookupLast(name, ns);
+                    // lookup(name, ns, downTo?) → { found, probes: { level, found }[] } (back to front);
+                    // insert(e); exit() → the removed table's entries; snapshot()
+class TableOfLists  // Method 2 (slides 31–37): enter() only counts; first(name, ns); insert(e) at the
+                    // front of the name's list; exit() → { scanned, removed, emptied }; snapshot()
+
+// resolve.ts — phase 1
+MAX_STEPS = 4000
+type DeclNodeClass = 'VarDecl' | 'ParamDecl' | 'FunDecl' | 'ClassDecl'; type UseNodeClass = 'VarExpr' | 'CallExpr'
+BUILTINS: print (any arguments → void, slide 16), printf ((String, ...) → int, slide 4)
+interface ScopeInfo { id; kind: 'global' | 'function' | 'class' | 'block'; name; owner: 'while' | 'if'
+                      | 'else' | null; level; node; span; parent }
+interface Declaration { id; name; nameSpan; span; nodeClass; kind; type; level; scope; entered; fn;
+                        ahead /* entered with its class's members before the bodies */; step }
+interface Use { id; name; span; nodeClass; decl: number | null; builtin; level; fn; step }
+type ResolveStep =                                     // every step: table (after), diagnostics
+	| { kind: 'enter'; scope }
+	| { kind: 'declare'; decl; outcome: 'added' | 'multiple' | 'hides'; inLast /* Method 1 */;
+	    first /* Method 2 */; probes /* Java */; hidden }
+	| { kind: 'use'; use; found; builtin; probes /* Method 1, back to front */; later }
+	| { kind: 'exit'; scope; removed /* Method 1 */; scanned; removedItems; emptied /* Method 2 */ };
+interface Resolution { rules; steps; truncated; scopes; declarations; declById; uses; useById;
+                       classes: Map<string, { name; decl; members }>; diagnostics }
+resolve(program, { rules?: Rules = 'c', source? }): Resolution
+// Messages: `multiply declared variable k: k is already declared in this scope (level 1, on line 1).`,
+// `undeclared variable q.`, `undeclared function f1: it is used before its declaration, on line 3.`,
+// Java: `variable k is already defined in f (Java: an inner scope cannot define a variable of an
+// outer scope).` A trace longer than MAX_STEPS stops (truncated) with an info diagnostic; the
+// analysis itself goes on to the end.
+
+// typecheck.ts — phase 2
+interface TypeStep { node; nodeClass; span; type: Type | null /* statement checks */; rule; diagnostics; fn }
+interface TypeCheck { steps; truncated; types: Map<number, Type>; diagnostics }
+typecheck(program, res, source): TypeCheck
+// Rules (`rule`): `an int literal`, `the type of its VarDecl (level 1)`, `int + double → double (the
+// narrower operand is converted, slide 39)`, `f: (int, String) → void applied to (int, String) →
+// void`, `initializer of m: double to int (C and C++ allow a double in a int; Java does not)`.
+// Errors: arity, argument order/type (`Argument 2 of foo: int cannot convert to char* (parameter
+// s).`), calling a non-function, a function used as a value, operand types, l-values, assignment
+// and initializer types, conditions (bool; C/C++ also take a number), return against the return
+// type, break/continue outside a loop, goto without its label, member access (. needs a class, ->
+// a pointer to one; undefined field), index type; warnings: a constant index out of bounds, and
+// (C/C++) a function returning a value that can reach its end (an error in Java).
+
+// dynamic.ts — the run under dynamic scoping (slide 15)
+MAX_DEPTH = 40; MAX_WORK = 20000; MAX_LOOP = 1000; MAX_EVENTS = 2000
+type Value = num { type; v } | string | bool | array | fn | builtin | unknown /* `...` */ | void
+valueText(v)   // 10, 30.5, 2.0, hello, true, ?
+interface Binding { name; decl; nodeClass; kind; type; value }      bindingText(b)  // int x = 10, g: () → void
+interface Activation { fn: string | null /* null: the globals */; fnDecl; call; bindings }
+interface Bound { decl; activation; fn; type; nodeClass }
+type RunEvent = { stack: Activation[] /* after the event */; outputLength } & (
+	| start | call { fn; call; span } | declare { binding; span }
+	| use { use; name; span; nodeClass; write; bound: Bound | null; value }
+	| print { text; span } | return { fn; value; span } | skip { what; span; reason }
+	| stop { reason; span });
+interface DynamicUse { use; name; span; nodeClass; bindings: { decl; fn; type; nodeClass; count;
+                       values /* ≤ 4 distinct */ }[]; unbound }
+interface DynamicRun { ran; events; truncated; output; uses: Map<number, DynamicUse>; notes: string[] }
+runDynamic(program, res, source): DynamicRun
+
+// analyze.ts
+analyze(source, { rules? }): { source; rules; parse; program; resolution; types; diagnostics }
+// both phases run only without syntax errors; diagnostics: syntax, or phase 1 then phase 2
+
+// deck.ts — the programs as the slides write them
+SEMANTIC_ERRORS (slide 4), SCOPING_EXAMPLE (slide 10), SCOPE_LEVELS (slide 14),
+DYNAMIC_SCOPING (slide 16), USE_BEFORE_DECLARED (slide 19), LIST_OF_TABLES (slide 26),
+TABLE_OF_LISTS (slide 33)
+```
+
+Golden specs: the Method 1 list after each of the 16 steps of slide 26's
+program (step 8: `[x: int, 2; y: int, 2] → [a: int, 1; b: int, 1; x: double, 1]
+→ [f: (int, int) → void, 0]`) and the Method 2 table after each of the 15 steps
+of slide 33's (step 7: `f: int → void, 0`, `a: int, 1`, `x: int, 2 → double, 1`,
+`y: int, 2`); the scope levels and legal declarations of slide 14 under C++ and
+Java; slide 10 and slide 19; the errors of slide 4 (phase 1 and phase 2); the
+output `10`, `hello` of slides 16–17 with x bound to f1's int x and then f2's
+String x; the type rules of slides 38–41.
+
+Defaults where the decks are silent:
+
+- Scope rules (slides 12–14, 20, 29): static scoping; declare before use; one
+  declaration of a name per scope; a function's parameters and its body share
+  one scope, one level below the function's name; every other block (a while
+  body, the branches of an if, `{ }`) is a scope of its own; the global scope
+  is level 0 and is entered and exited as steps of its own.
+- Class members (slides 18–19): entering a class scope enters all its members
+  before the bodies of its methods. Under Java's rules the top level is read
+  the same way, so functions may be called before their declaration; under C-
+  (slide 20) they may not, which is why the C- rules report the calls of
+  slide 16's program as used before declaration.
+- Names of different kinds share one namespace under C- and C++; Java keeps
+  variables, methods and types apart (slide 10's `Test`). Java also refuses a
+  variable declared again in an inner scope of the same method (slide 12).
+- `print` and `printf` are library functions outside both tables: a use that
+  no table holds binds to them, so slide 4's printf is no error and the tables
+  of slides 26 and 33 are exactly the slides'.
+- A function without parameters is `() → void`; a string literal has type
+  `String`, which converts to `char*`.
+- Missing return: a warning under C and C++, an error under Java. A constant
+  index beyond an array's size: a warning.
+- The dynamic run follows values: an if or while whose condition has no known
+  value (`...`, an unknown variable) is skipped, with a note; a loop stops
+  after MAX_LOOP turns, calls at MAX_DEPTH, the whole run after MAX_WORK
+  statements and expressions; values are coerced to the declared types. A
+  block's declarations are active only while it runs. A function returns
+  before its `return` event, so the event's stack no longer holds it.
+
+### 4.8 Activation records (`theory/activation/`)
+
+```ts
+// syntax.ts
+type TypeName = 'Int' | 'Bool';
+type BinaryOp = '+' | '-' | '*' | '=' | '<' | '<=';
+type Expr = int | bool | var | call { name, nameSpan, args, site } | if { cond, then, else }
+          | block { body } | binary { op, left, right, opSpan };          // each with a span
+interface Method { name; nameSpan; params: Param[]; returnType; typeSpan; body; span }
+interface Program { className: string | null; methods: Method[] }      // bare methods allowed
+interface MarkerToken { stars; span; after /* index of the token before it */ }
+lex(text): { tokens; markers; diagnostics }
+parseProgram(text): { program | null; calls; callEnds; tokens; markers; diagnostics }
+MAX_SOURCE = 20_000, MAX_NESTING = 40, MAX_INT = 2³¹ − 1
+
+// check.ts
+interface CallSite { id /* source order */; marker: '(*)' | '(**)' | …; stars; written;
+  markerSpan; method /* caller */; callee; span; text /* `f(x - 1)` */ }
+checkProgram(program): Diagnostic[]
+callSites(text, parsed, program): { sites; diagnostics }
+numberSites(sites, first): CallSite[]      // unwritten markers renumbered in the order `first`
+readProgram(text): { program | null; sites; diagnostics }   // program null while there are errors
+markerText(stars)                          // `(**)`
+
+// run.ts
+type Value = number | boolean;
+interface Activation { id; method; name /* 'Main' for main */; params; args; caller: id | null;
+  site: CallSite id | null; depth; children: id[]; start: step; end: step | null; result }
+type RunEvent = { kind: 'start' }
+  | { kind: 'call'; caller; activation; site }
+  | { kind: 'return'; activation; value; caller; site }
+  | { kind: 'stop'; reason: 'calls' | 'depth' | 'nesting'; activation; site | null };
+interface Run { activations; events; outcome: 'returned' | 'stopped'; value; diagnostics }
+runProgram(program, sites, { maxCalls?, maxDepth? }): Run
+MAX_CALLS = 1000, MAX_DEPTH = 100
+
+// analyze.ts
+analyzeProgram(text, opts?): { program; sites; run: Run | null; diagnostics }
+// readProgram, then runProgram, then numberSites in the order the run first reaches the calls
+
+// steps.ts — a step is an index into run.events
+type FieldKind = 'result' | 'argument' | 'control link' | 'return address';
+interface ArField { kind; param?; text /* `(result)`, `3`, `(*)` */; value; target?; fresh }
+interface ArView { activation; name /* `f` */; label /* `f(3)` */; fields; top; popped; pushed }
+interface TreeNode { activation; name; label; children }
+liveAt(run, step): id[]           // the stack, Main first
+currentAt(run, step): id | null   // the running activation (null after main returns)
+startedBy(run, step), treeAt(run, step), treePath(run, id)
+stackAt(run, sites, step): ArView[]
+describeStep(run, sites, step): string
+activationLabel(a), formatValue(v)
+
+// alignment.ts
+type Datum = { kind: 'string'; text; chars; size; line } | { kind: 'field'; name; text; size; line };
+parseData(text): { data; diagnostics }          // one datum per line
+layoutData(data, word): { word; items: { index; datum; offset; size; padding }[];
+  total; dataBytes; paddingBytes; words }
+byteCells(layout): { offset; item; kind: 'data' | 'padding'; text }[]
+WORD_SIZES = [4, 8], MAX_DATA = 32, MAX_DATUM = 64, alignUp(n, word)
+
+// samples.ts
+EXAMPLE (slide 14), EXAMPLE_2 (slide 15), EXAMPLE_2_MARKED (slide 25), FIBONACCI
+```
+
+- **Language.** What the deck's examples use, as Cool writes it: methods
+  `name(x : Int, …) : Int { body };`, optionally inside `Class Main { … }`;
+  integer literals, `true`/`false`, parameters, calls, `if … then … else … fi`,
+  blocks `{ e; e; }` (the value of the last), `+ - *`, `= < <=`, parentheses.
+  Types `Int` and `Bool`; types are checked (arguments, branches, `=` on two
+  values of one type, body against the return type). `main` takes no
+  arguments and starts the run. Comments `-- …` and `(* … *)`, nested.
+  Other Cool syntax (`let`, `<-`, `while`, `new`, `.`, `@`, …) is an error that
+  says it is Cool syntax the tool does not run. A missing `;` after a method or
+  a block expression is a warning. Ints wrap around at 32 bits.
+- **Trace.** Event 0 is `start` (the OS calls main; Main's AR is the only one).
+  Then one event per call and one per return, in execution order, arguments
+  evaluated left to right before the call. A `return` carries the value. The
+  run either ends with Main's return or with one `stop` event.
+- **Caps.** 1000 calls (`MAX_CALLS`) and 100 activations on the stack
+  (`MAX_DEPTH`). Hitting one ends the run with a `stop` event,
+  `outcome: 'stopped'`, and a warning diagnostic ("The run stops after 1000
+  calls, the limit." / "The run stops with 100 activations on the stack, the
+  limit: `f(x + 1)` would add one more."). Expressions nest at most 40 deep;
+  the source holds at most 20 000 characters.
+- **Markers.** A marker `(*)`, `(**)`, … written right after a call's `)`, or
+  after the `;` that follows it (`{ f(3); (*) }`), names that call site's return address, as slide 25
+  writes them. Writing the same marker on two call sites is an error. A second
+  marker on one call is a warning and is left out. A marker that follows no
+  call is a warning. Unmarked call sites get the next free markers, in the
+  order the run first reaches them; sites the run never reaches come after
+  (main's calls first, then the other methods' in source order). The page marks the given ones with † ("Not marked in the
+  source").
+- **ARs** (slide 25): result, one argument per parameter, control link,
+  return address, in that order. The result reads `(result)` until the
+  activation returns. Main's AR has no fields: the slides draw it empty
+  (slides 26–29). At a return step, the popped AR is still drawn, under the
+  top, with its result filled in. That is slide 29's "result 1": the caller
+  finds it at a fixed offset from its own frame (slide 30). Control links
+  point at the caller's AR.
+- **Activation tree** (slides 14–20): Main at the root, a child per call in
+  call order. The labels are `Main` and the method name, as the slides write
+  them; with arguments, `f(3)`.
+- **Alignment** (slides 39–41). Strings take one byte per character, with no
+  terminating `\0` unless it is written: slide 41's "Hello" is five
+  characters. Escapes: `\0 \n \t \\ \"`, ASCII only. A field is `name : N`,
+  with N from 1 to 64 bytes. Each datum starts at a word boundary, with padding
+  after it up to the next one. "Hello" is therefore 5 bytes plus 3 padding on
+  either word size.
+
+### 4.9 Stack machines (`theory/stack-machine/`)
+
+```ts
+// expr.ts
+type BinaryOp = '+' | '-' | '*';
+type Expr = { kind: 'int'; id; value: bigint; range } | { kind: 'binary'; id; op; left; right; range };
+// id: preorder number (0 = the whole expression); range: [start, end) of the source, parentheses
+// written around the subexpression included.
+parseExpression(text): { expr: Expr | null; diagnostics }   // empty text: null, no diagnostics
+MAX_OPERATORS = 100, MAX_NESTING = 50, INT_MIN/INT_MAX (64-bit literals)
+nodesOf(e) (preorder, nodesOf(e)[n.id] === n), parentsOf(e), operatorCount(e)
+printExpr(e)              // `3 + (7 + 5)`: spaced operators, only the parentheses the tree needs
+applyOp, evaluate(e), valuesOf(e)   // exact integers (bigint)
+
+// codegen.ts
+type MachineId = 'stack' | 'accumulator' | 'x86';
+StackInstr = push i | op;  AccInstr = load i | push | apply op | pop;
+X86Instr = mov i | push | add | imul | neg | pop
+interface CodeLine<I> { instr; text; node; role: 'value' | 'push' | 'apply' | 'pop'; source? }
+interface Code<M> { machine; lines: CodeLine[]; ranges: { start, end }[] /* by node id */ }
+stackCode(e), accumulatorCode(e), x86Code(accCode), generateAll(e)
+stackText(i), accText(i), x86Text(i), x86Of(accInstr), STACK_OP, ACC_APPLY
+codeParts(code, e, id): { kind: 'e1' | 'e2' | 'own'; start; end; node }[]
+
+// machine.ts
+interface MachineState { acc: bigint | null; stack: readonly bigint[] /* above <init>, top first */ }
+interface TraceRow extends MachineState { line; reads; writes; pushes; pops }
+interface Trace { machine; initial; rows; fault: { line; message } | null;
+  totals: { instructions; reads; writes; pushes; pops; maxDepth } }
+runStack(instrs), runAccumulator(instrs), runX86(instrs), run(code), stateAt(trace, executed)
+INIT = '<init>'; formatStack(stack, format?) // `7, 3, <init>`; wrap64(v)
+
+// invariants.ts
+checkSubexpressions(e, code, trace): SubexpressionCheck[]   // by node id
+interface SubexpressionCheck { node; start; end; value; before; after | null; result; preserved }
+
+// index.ts
+compileExpression(e): Compiled  // { expr, nodes, value, runs: { stack, accumulator, x86 } }
+interface MachineRun { code; trace; checks }
+```
+
+- **Expressions.** Integers, `+ - *`, parentheses; `*` binds tighter than
+  `+` and `-`, each level groups to the left. A `-` directly before an integer
+  makes a negative literal (`-5`); a `-` before anything else is an error that
+  says to write `0 - ( … )`, so the schemes need no instruction beyond the
+  binary operators. `−` reads as `-`, `×` and `·` as `*`. The first syntax
+  error ends the reading. Literals are 64-bit signed integers. Caps: 100
+  operators, parentheses 50 deep; going over either is an error diagnostic at
+  the operator or parenthesis that goes over.
+- **Stack machine** (slides 42–47): `push i`, and `add` "pop two elements, add
+  them and put result back on the stack" (slide 44). The decks name only
+  `add`; `sub` and `mul` are the site's names for `-` and `*`, the element
+  under the top (pushed first) being the left operand. Code for op(e₁, e₂):
+  e₁'s code, e₂'s code, the operator.
+- **Accumulator** (slides 48–53), exactly as slides 51–52 write it:
+  `acc ← i`, `push acc`, `acc ← acc + tos`, `pop` (the arrow is U+2190).
+  Code for op(e₁, e₂) by slide 50: e₁'s code, `push acc`, e₂'s code, the
+  operation, `pop`. When the operation runs, tos is e₁ and the accumulator e₂,
+  so `-` is `acc ← tos - acc`; `*` is `acc ← acc * tos`, like `+`.
+  `accumulatorCode(parse('3 + (7 + 5)'))` run gives the table of slide 52
+  exactly (golden spec in `machine.spec.ts`).
+- **x86-64** (no slide; labeled "the accumulator code written in x86-64
+  assembly (AT&T syntax)"): one or two instructions per accumulator
+  instruction, each line's `source` the accumulator line it belongs to.
+  `acc ← i` → `movq $i, %rax` (`movabsq` outside the signed 32-bit range);
+  `push acc` → `pushq %rax`; `acc ← acc + tos` → `addq (%rsp), %rax`;
+  `acc ← acc * tos` → `imulq (%rsp), %rax`; `acc ← tos - acc` →
+  `negq %rax`, `addq (%rsp), %rax`; `pop` → `addq $8, %rsp` (chosen over
+  `popq` into a scratch register so that every accumulator instruction keeps
+  its order and `%rax` is the only register). `%rsp` is shown relative to its
+  value S before the code (`S - 16`).
+- **Arithmetic.** The stack machine and the accumulator compute with exact
+  integers; x86-64 wraps around at 64 bits (two's complement). The page says
+  so when the value does not fit.
+- **Traces.** One row per instruction with the machine _after_ it (slide 52);
+  `initial` is the machine before the first (no accumulator value, nothing
+  above `<init>`). Stacks hold the values pushed above `<init>`, top first.
+  A step that cannot run (only possible with hand-made code) stops the run
+  with `fault`; generated code never faults.
+- **Memory operations** (defaults where the decks are silent, after slides
+  48–49): reads and writes of stack cells. `push i` writes 1; `add`/`sub`/`mul`
+  read 2 and write 1 (slide 48); `push acc` writes 1; `acc ← acc op tos`
+  reads 1 (slide 49); `pop` reads and writes nothing (it only moves the top);
+  `acc ← i` uses none. x86-64 counts the same way. `maxDepth` is the most
+  values above `<init>` at once.
+- **Invariants** (slide 50, checked at every subexpression on the run): after
+  its code the accumulator (`%rax`) holds its value (wrapped to 64 bits on
+  x86-64), and the stack is as it was before its code. On the stack machine the
+  check is that its value is on top of the stack, over the stack as before (not
+  a slide claim; labeled without the slide 50 citation).
+
+The tool (`tools/stack-machine/`):
+
+- `state.ts`: `{ expr, machine: 'stack' | 'accumulator' | 'x86', step, node }`;
+  `step` = instructions executed (null = the whole run), `node` = selected
+  subexpression by preorder id (null = the whole expression). A link needs
+  only `{ expr }` and opens on the accumulator machine.
+- `view.ts`: `formatValue` (values over 24 characters shortened),
+  `stackCell`, `rspText`, `exprTree` (the tree as a `ParseNode` for
+  `layoutTree`, ids by path), `treeMarks`, `rowParts`, `schemeLines`,
+  `rowsText`, `describeStep` (the sentence of each step, with the end of an
+  operation's code and its invariants), `invariantCount`, `comparisonRows`.
+- `ExprTree.svelte` draws the tree with `layoutTree`/`treeSizing`/`neighborOf`
+  from `components/grammar` (it needs hover, which `ParseTreeView` has not).
+
+### 4.10 Intermediate code generation (`theory/igen/`)
+
+The generated code uses the shared TAC model (`theory/tac/`: `TacInstr`,
+`printInstr`, `printTac`, `parseTac`). The generator emits only `binary`
+(arithmetic and comparisons), `unary`, `copy`, `load` (`t := *a`), `store`
+(`*a := t`), `branch` (`if t == 0 goto L`, `if t != 0 goto L`), `goto`,
+`label`, `param` and `call`. Its output round-trips through `parseTac`.
+
+```ts
+// ast.ts
+type SourceOperator = '+' | '-' | '*' | '/' | '%' | '<' | '<=' | '>' | '>=' | '==' | '!=';
+type Expr = int { value } | var { name } | binary { op, left, right } | unary { op: '-', arg }
+          | index { array, index } | assign { target: VarExpr | IndexExpr, value }
+          | if { cond, then, else: Expr | null, fi: boolean } | while { cond, body, od: boolean }
+          | block { body: Expr[] } | call { callee, args };   // each with id (preorder) and span
+interface SourceProgram { exprs: Expr[]; nodes: Expr[] /* by id */ }
+children(e)               // if: [cond, then, else?]; index: [array, index]; assign: [target, value]
+numberNodes(exprs), depthOf(e), nodePaths(program), assignedVariables(program)
+
+// parse.ts
+scanSource(text): SourceToken[]   // number | name | keyword | operator | assign | bracket | punct
+                                  // | newline | comment | unknown, each with a span
+parseSource(text): { program: SourceProgram | null; diagnostics }   // null while any error
+preorder(e)
+SOURCE_KEYWORDS = if then else fi while do od
+TAC_RESERVED = goto param call return load store     // not variable names
+TEMP_NAME = /^t\d+$/                                  // not variable names: the generator's
+MAX_NODES = 500, MAX_DEPTH = 150 (AST depth); the parser nests at most 100 levels
+
+// print.ts
+printExpr(e)                      // fewest parentheses; fi / od kept as written
+printExprShort(e, maxLength)      // larger subtrees replaced by …  (ELIDED) until it fits
+
+// igen.ts
+type IgenMode = 'rules' | 'direct';  type LoopForm = 'top-test' | 'inverted';
+interface IgenOptions { mode; size /* S */; loop }
+DEFAULT_OPTIONS = { mode: 'rules', size: 4, loop: 'top-test' }
+type RuleId = 'program' | 'int' | 'var' | 'binary' | 'unary' | 'index' | 'addr' | 'assign'
+            | 'assign-var' | 'if' | 'while' | 'while-inverted' | 'call' | 'block';
+type IgenPlace = { kind: 'temp'; temp } | { kind: 'var'; name };   // what a t stands for
+interface IgenTemp { id; meta /* t1, t_val, t */; owner: call | null; name: 't3' | null;
+  inPlace: TacOperand | null /* direct mode: the operand it stands for */ }
+interface IgenCall { id; fn: 'igen' | 'igen_addr'; node; target: IgenPlace; rule: RuleId;
+  parent; depth; temps: { meta; place }[]; labels: { meta /* L_false */; name /* L1 */ }[];
+  emits: number[]; first; end /* instructions [first, end), sub-calls included */;
+  line; lineEnd /* its trace lines */ }
+type IgenLine = { owner: call | null; ruleLine; depth; emitted; started } &
+  ( { kind: 'call'; call } | { kind: 'temp'; temp } | { kind: 'label'; meta; name }
+  | { kind: 'emit'; instr; copy: boolean } );
+interface IgenResult { options; program; instrs: TacInstr[]; emitter: call[] /* per instr */;
+  calls; temps; lines; callOf: (call | null)[] /* per node */; tempCount; labelCount }
+generate(program, options?): IgenResult          // missing or bad options take the defaults
+ruleOf(e, { loop }): RuleId
+placeText(result, place), isInPlace(result, place)
+codeSize(result): { temps; instrs /* labels excluded */; labels }
+
+// rules.ts
+interface RuleCard { rule; slide: number | null /* null: the page's default */; header;
+  lines: string[]; note: string | null }
+ruleCard(rule, e | null), callRuleCard(result, call | null)
+ruleBindings(result, call | null, top?): { name; value; inPlace? }[]   // e1 = x, t = t1, S = 4
+lineText(result, line)       // `igen(x, t2)`, `t2 = new_temp()`, `L1 = new_label()`, `emit(t2 := x)`
+EXPR_TEXT_LENGTH = 44
+```
+
+- **Language.** Integer literals, variables, `+ - * / %`, comparisons
+  `< <= > >= == !=` (value 0 or 1), unary `-`, parentheses, `a[e]` (read, and
+  as an assignment target), `lvalue := e`, `if e then e else e` (`else`
+  optional, `fi` optional), `while e do e` (`od` optional), blocks
+  `{ e; …; e }`, and calls `f(e1, …, en)`. A program is expressions separated
+  by `;` or new lines. A new line ends an expression where it can end. Inside
+  `( )` and `[ ]`, and after an operator, the expression continues on the next
+  line; `then`, `else`, `do`, `fi` and `od` may start a line. `//` and `#`
+  start comments. `:=` is right-associative and has the lowest precedence;
+  if and while extend as far right as they can. A minus before an integer
+  literal is its sign. `=` and `!` get diagnostics that name `:=`, `==` and
+  `!=`. Variables may not be named `t1`, `t2`, … or with a TAC reserved word.
+- **Rules mode** (default), exactly the slide rules:
+  - binary: `t1 = new_temp(); t2 = new_temp(); igen(e1, t1); igen(e2, t2); emit(t := t1 op t2)` (slide 12);
+  - constants and variables: `emit(t := c)`, `emit(t := x)`;
+  - assignment to an array element: slide 15 with igen_addr from slide 17;
+  - array read: slide 16, with S the element size;
+  - if: slide 18, using `L_false` and `L_end`;
+  - while: slide 19 (top-test: `L_test`, `L_exit`) or slide 20 (loop inversion: `L_body`, `L_test`);
+  - call: slide 21.
+
+  Temporaries are named in `new_temp()` order and labels in `new_label()` order.
+
+- **Defaults where the slides are silent.**
+  - Program: each expression is translated with `t = new_temp(); igen(e, t)`.
+  - Assignment to a variable (rule `assign-var`): `t_val = new_temp(); igen(e2, t_val); emit(x := t_val); emit(t := t_val)`. There is no igen_addr for a variable, since slide 17 defines it for array elements only.
+  - Unary minus: `t1 = new_temp(); igen(e, t1); emit(t := -t1)`.
+  - Block: e1 … en−1 each go into a new temporary, and en goes into t.
+  - `if` without else: nothing between `L_false:` and `L_end:`.
+- **Direct mode** ("Operands in place", the form of slide 13): the same rules
+  and the same trace, with these changes.
+  1. A temporary gets its number when the first instruction that writes it is emitted. Its `new_temp()` line then moves to just before that instruction, so temporaries are numbered in emission order.
+  2. A copy `emit(t := a)` into a temporary not yet written emits nothing; a (a variable, constant or temporary) stands in for t. This covers `t := c`, `t := x`, `t := t_val` and `t := 0`.
+  3. In an assignment to a variable x, t_val is x: `igen(e2, x)`, and `x := x` is never emitted.
+  4. Two cases stay out of place. An if's t is never in place, since both branches write it. A variable that a later operand of the same rule assigns (`x + (x := 1)`) is copied into a temporary first, and that emit line is marked `copy`.
+
+  Labels are numbered as in rules mode. `x + y * z` gives `t1 := y * z`,
+  `t2 := x + t1`; `x := x + 1` gives `x := x + 1`.
+
+- **Trace.** One line per step of a rule, in execution order. A call line
+  belongs to its caller's rule (`owner`, `ruleLine`) and opens the callee's
+  lines, which run up to `lineEnd`. `emitted` and `started` count the
+  instructions and calls once a line is done. A page shows the code as
+  `instrs.slice(0, line.emitted)`. Rule-line indices match `ruleCard(...).lines`.
+- **Caps.** 500 AST nodes and depth 150. Larger programs get a diagnostic
+  ("The program has N nodes; programs of up to 500 are translated.") and no
+  translation.
+
+### 4.11 Three-address code and optimization (`theory/tac/`)
+
+Three-address code (TAC) as Code Generation (slide 10), Local Optimizations,
+Global Optimizations and Register Allocation write it, and what those decks do
+with it: basic blocks and control-flow graphs, the local passes and the
+peephole rules, constant propagation and liveness, and register allocation by
+graph coloring. Each module's header lists its rules with their slides; the
+defaults where the decks are silent are in §3.12.
+
+```ts
+// types.ts
+type TacOperand = { kind: 'var'; name } | { kind: 'const'; value: number };
+ARITH_OPS = + - * / % ** << >>;  RELOPS = < <= > >= == !=;  UNARY_OPS = - !
+interface TacTest { left; relop; right }
+type TacInstr = { span?, line? } & (
+  | { kind: 'binary'; dst; op; left; right } | { kind: 'unary'; dst; op; arg }
+  | { kind: 'copy'; dst; src } | { kind: 'load'; dst; addr }      // x := *y
+  | { kind: 'store'; addr; src }                                  // *x := y
+  | { kind: 'param'; arg } | { kind: 'call'; dst: string | null; callee; args: number | null }
+  | { kind: 'return'; value: TacOperand | null }
+  | { kind: 'branch'; test: TacTest | null; target }              // test null: `if … goto L`
+  | { kind: 'label'; name } | { kind: 'goto'; target }
+  | { kind: 'reload'; dst; slot } | { kind: 'spill'; src; slot }) // f := load fa, store f, fa
+defOf(i), usesOf(i), operandsOf(i), variablesOf(instrs), compareVariables, sortVariables,
+isRelop, isArithOp, variable(name), constant(value)
+
+// parse.ts
+scanTac(text): TacToken[]          // for highlighting: names, keywords, numbers, operators, comments
+parseTac(text): { program: TacProgram | null; diagnostics }
+printOperand, printTest, printRhs, printInstr, printTac(instrs, { indent }), sameInstr
+TAC_KEYWORDS = goto if param call return load store;  ASSIGN = ':=';  ELLIPSIS = '…'
+
+// blocks.ts
+leaders(instrs): { index; reason: 'first' | 'label' | 'after-jump' }[]
+interface BasicBlock { id; start; end /* exclusive */; reason }
+type CfgNode = number /* block id */ | 'entry' | 'exit'
+interface CfgEdge { from; to; kind: 'entry' | 'fall' | 'jump' | 'return' }
+buildCfg(instrs): Cfg { instrs; blocks; edges; codeEnd }; blockName(id) → B1, B2, …
+successors, predecessors, unreachableBlocks(cfg)
+flowGraph(instrs): FlowGraph { stmts; succ; pred; exit }   // statement level, for the analyses
+blockStatements(cfg, flow)
+
+// local.ts
+PASSES = algebraic copy fold cse dead ssa;  PASS_TITLES
+applyPass(instrs, pass, { liveOnExit }): PassResult { pass; before; after; changes; renamed? }
+applyPasses(instrs, passes, opts): PassResult[]
+optimizeToFixpoint(instrs, opts): PassResult[]   // the passes, repeated until none changes the code
+evaluate(op, l, r), freshName(base, taken)
+
+// peephole.ts
+type AsmLine = move | addiu | lw | sw | label | other { op; reads; writes; text }
+PEEPHOLE_RULES   // move-move, addiu-lw, addiu-0, move-self (Local Optimizations, slides 33–35)
+parseAsm(text): { lines; diagnostics }, printAsm(line), deadAfter(lines, i, reg)
+peephole(lines, limit = 200): { steps: { rule; at; before; after; code }[]; result }
+
+// constprop.ts
+BOTTOM = '⊥'; TOP = '⊤'; type CpValue = '⊥' | '⊤' | number;  lub(a, b)
+inRule(predOuts): 1 | 2 | 3 | 4;  transferConst(s, x, in): { value; rule: 5 | 6 | 7 | 8 }
+constantPropagation(instrs, { vars? }): ConstProp {
+  flow; vars; initial; in: CpTable; out: CpTable;
+  steps: { stmt; pass; changes: { var; point: 'in' | 'out'; from; to; rule }[] }[]; passes }
+constPropAt(cp, count): { in; out }      // the values after `count` updates
+applyConstants(instrs, cp): { instrs; changed }   // uses of x where C(x, s, in) = c read c
+replaceOperands(s, f), formatCpValue(v)
+
+// liveness.ts
+liveness(instrs, { liveOnExit }): Liveness {
+  flow; vars; in: string[][]; out: string[][]; liveOnExit;
+  steps: { stmt; pass; before: { in; out }; in; out }[]; passes }
+transferLive(s, out), liveInRule(s, x): 2 | 3 | 4, livenessAt(l, count)
+deadAssignments(instrs, l): number[]    // assignments whose variable is dead after them (not calls)
+formatLiveSet(vars) → {a,c,f}
+
+// regalloc.ts
+buildRig(instrs, live): Rig { nodes; edges }   // a clique per live set, and a definition with
+                                               // the temporaries live after it
+neighbors(rig, node), registerName(n) → r1, r2, …
+colorRig(rig, k, { order?, spill? }): Coloring {
+  k; simplify: SimplifyStep[] /* remove | spill-candidate | stuck, with the stack */;
+  color: ColorStep[] /* color | spill, with the registers taken */;
+  registers: Record<string, number>; spilled: string[]; ignored: string[] }
+spillSlot(name, taken) → fa;  insertSpillCode(instrs, spilled): { instrs; slots; inserted }
+assignRegisters(instrs, registers)
+allocate(instrs, k, { liveOnExit, order?, spill?, maxRounds = 4 }): { rounds; result; gaveUp }
+isProperColoring(rig, registers), chromaticNumber(rig, limit = 12)
+
+// samples.ts: the programs of the decks (BASIC_BLOCK, CFG_LOOP, LOCAL_EXAMPLE, SSA_EXAMPLE,
+// COPY_EXAMPLE, FOLD_EXAMPLE, GLOBAL_EXAMPLE_1, GLOBAL_EXAMPLE_2, GLOBAL_LOOP, LIVE_AND_DEAD,
+// SHARE_ONE_REGISTER, ALLOCATION_EXAMPLE)
+```
+
+- **Goldens.** The worked example of Local Optimizations (slides 22–32) ends
+  at `a := x * x`, `f := a + a`, `g := 6 * f`. Constant propagation gives the
+  values of Global Optimizations slide 16 and X = 3 at `A := 2 * X` in
+  Example 1 (slides 4–6), and breaks the cycle of slides 31–37 with ⊥.
+  Liveness gives the live sets of Register Allocation slide 13 and finds the
+  dead `X := 3` of Global Optimizations slides 42–43. The RIG is that of
+  Register Allocation slide 15 (4 colors, slide 19); coloring it with k = 4
+  in the slides' order gives slides 25–37 and the code of slide 21, and with
+  k = 3 spills f as slides 38–42 do.
+- **Order.** Slide 17's result (copy propagation and dead code on the worked
+  example) does not follow from one consistent pass order, and the slides'
+  removal orders for coloring are made by hand: `colorRig` replays a given
+  `order` while it is allowed and then continues with its own rule.
+
+### 4.12 Caches (`theory/cache/`)
+
+```ts
+// cache.ts
+interface CacheConfig { capacity: number; lineSize: number }    // bytes
+interface CacheCounts { accesses: number; hits: number; misses: number }
+missRate(counts): number                     // misses / accesses, 0 without accesses
+checkCacheConfig(config): Diagnostic[]       // whole positive sizes; at least one line (error);
+                                             // a capacity that is not whole lines (warning)
+lineOf(address, lineSize): number
+class LruCache { lines; lineSize; access(address): boolean /* hit */; contents(): number[]
+                 /* LRU first */; counts }
+simulate(addresses, config): CacheCounts     // a fresh cache over byte addresses
+
+// loops.ts
+ELEMENT_SIZE = 4
+interface LoopBounds { i: { from; to }; j: { from; to } }      // for (v = from; v < to; v++)
+SLIDE_BOUNDS                                  // i 1 … 999, j 1 … 9 (slides 51–52)
+type LoopOrder = 'j-outer' /* slide 51 */ | 'i-outer' /* slide 52, interchanged */
+MAX_ACCESSES = 2_000_000                      // over both loops
+placeArrays(bounds, lineSize): ArrayPlacement[]   // { name, base, length, size, lines }
+loopAccesses(order, bounds, arrays): Generator<LoopAccess>  // { array, index, write, address, outer }
+accessCount(bounds), loopText(order, bounds?), checkBounds(bounds): Diagnostic[]
+runLoop(order, config, bounds?, { first? }): LoopRun
+          // CacheCounts + order, outerMisses (misses per iteration of the outer loop),
+          // first (the first accesses, each with hit)
+interchange(config, { bounds?, first? }): { arrays, runs /* slide 51, slide 52 */, lines, diagnostics }
+```
+
+Defaults where the decks are silent: each `a[i] *= b[i]` reads b[i], reads a[i], then
+writes a[i]; a write is an access like a read (a write miss brings the line in, write-back
+is not counted); the arrays have `i.to` elements (a[0] … a[999]); a starts at address 0 and
+b at the first line boundary after a, so they never share a line. With the slide's bounds,
+64-byte lines and a 4 KB cache (the tool's default) slide 51 makes 26,973 accesses and
+1,134 misses (126 on each of the 9 passes over i), slide 52 the same accesses and 126
+misses; with 32 KB both miss 126 times.
+
+Register Allocation (`tools/register-allocation/`) uses `theory/tac/regalloc` and
+`theory/cache` this way:
+
+- `computeAllocation({ code, k, live, order, spill })` (`model.ts`): `readCode`
+  (`components/cfg/code.ts`, at most `MAX_INSTRUCTIONS`), at most `MAX_TEMPS` = 40
+  temporaries, k clamped to 1 … `MAX_K` = 16, `live` null = every variable of the code,
+  names not in the code left out (`unknownLive`), then
+  `allocate(instrs, k, { liveOnExit, order, spill, maxRounds: 4 })`.
+  `fewestColors(rig)` is `chromaticNumber` for graphs of up to 10 nodes, memoized
+  (the exhaustive search takes up to ~200 ms at 10–12 nodes).
+- Live sets on the graph (`livenessNotes`): after each statement its live-out set, on each
+  arrow the live-in set of the block it enters (`{b}` into the exit), as slide 13 labels
+  its arrows; a block no arrow enters gets its live-in set at its top. Sets print with
+  `formatLiveSet` (`{a,c,f}`).
+- RIG layout (`layoutRig`): nodes in `compareVariables` order on a circle, clockwise from
+  the top, which puts a … f where slide 15 draws them; radius grows so that neighbors stay
+  ≥ 47 units apart. Labels outside the circle: `a r2`, `b r3` on the right and at the
+  top and bottom, `r1 f` on the left (slide 19); a spilled node is `? f` (slide 41).
+  Register rN takes `--tok-(N−1 mod 6)` and its name is always written.
+- Coloring frames (`coloringFrames`): frame 0 is the start (slide 25), frame i + 1 the
+  graph after simplify step i (removal, stuck, spill candidate), then one frame per pop.
+  The nodes on the stack are drawn faint (removed during simplification, not yet popped
+  while coloring). The stack is written top first, `Stack: {d, a}` (`stackText`).
+  For the k = 4 example in the slides' order the 13 frames are slides 25–37.
+- Picks (`choiceAt`, `chooseAt`): at a frame whose next step is a removal, the nodes with
+  fewer than k neighbors; after getting stuck, every node left. A pick writes `order`
+  (the removals shown so far, then the pick) or `spill` (the candidates so far, then the
+  pick); the steps after it follow colorRig's default rule. Picks apply to round 1
+  (`allocate` passes `order` and `spill` to the first round only); `coloring.ignored` is
+  shown as a warning.
+
 ## 5. UI contracts
 
 ### 5.1 Tool pages
@@ -2251,6 +3372,13 @@ beside the result it is about):
   it is) in Context-Free Grammars, and in LR(1) Parser Builder and Conflicts &
   Precedence on the token strings of those tools' C- presets, so that each
   opens on its preset (`cminus/grammar-links.ts`).
+- Syntax-Directed Translation opens LR(1) Parser Builder and Conflicts &
+  Precedence on its grammar in lecture notation (`lectureForm`). It adds the
+  input's tokens when the input scans, and adds the precedence lines of the
+  tokens the rules use. `%prec` cannot be carried, because Conflicts &
+  Precedence has no `%prec`. A rule with `%prec` then takes its last token's
+  precedence there, and the Rules tab says so. Its own `LinkStates` entry is
+  `{ spec, input, symbols? }` (the final review page opens it on presets).
 
 The spec of each of these modules decodes its links and checks them with the
 target tool's hash validator. A link that opens one of the target tool's
@@ -2262,6 +3390,24 @@ operators). The page specs (`src/routes/<slug>/page.spec.ts`) check those
 rules: they render the page on the server opened on a link and read the links
 it shows. `src/routes/linked-page.ts` stands in for `syncToHash` there and
 puts the state the tool makes of the link into the page.
+
+The tools of the later decks:
+
+- Local Optimizations, Global Dataflow Analysis and Register Allocation share
+  `{ code, live? }`: three-address code (§3.12) and the variables live after
+  it (absent: every variable); `dataflow` adds `analysis`
+  (`'constants' | 'liveness'`), `register-allocation` adds `k`. Each opens
+  its code in the other two (Local Optimizations the code after its passes;
+  `register-allocation/links.ts`).
+- Intermediate Code Generation opens its translation in those three
+  (`generatedCode` in `igen/output.ts`), with the program's variables and the
+  temporary that holds the value of the last expression live at the end, and
+  only while the program has no errors.
+- `igen` takes `{ source, mode?, size?, loop?, step? }`, `symbol-table`
+  `{ source, rules?, view?, impl? }`, `stack-machine` `{ expr, machine? }`
+  (absent: the accumulator machine) and `activation-records`
+  `{ source, tab?, data?, word? }`; the final review page and the notation
+  page open them on presets and examples.
 
 ### 5.2 Graph components (`$lib/components/graph/`)
 
@@ -2402,6 +3548,24 @@ startLabel? })`) returning node geometry, one edge per (from, to, ε) keyed by
 - `DerivationChain.svelte` — sentential forms joined by `→`, with the replaced
   non-terminal and its replacement marked, wrapping across lines.
 
+### 5.2b Control-flow graph components (`$lib/components/cfg/`)
+
+- `CfgView.svelte` — draws a `Cfg` (`theory/tac/blocks`) per §3.12 with
+  dagre: blocks top to bottom in program order, a jump back to an earlier
+  block routed back up (dashed), a jump to the block itself as a loop on its
+  right side (`layoutCfg` in `cfg-layout.ts`). Props: `cfg`, `style?: 'slide' | 'code'`
+  (`code` shows every instruction), `notes?: CfgAnnotations` (text before an
+  instruction, after it and on edges, keyed by `edgeKey`), `current?` (the
+  instruction being updated), `changed?`, `struck?` (dead code), `faint?`,
+  `emphasize?` (note keys just changed), `blockNames?`, `ariaLabel`,
+  `maxHeight?`. Its text form for screen readers is `describeCfg`.
+- `TacListing.svelte` — numbered code with the same marks (`current`,
+  `changed`, `struck`) and optional notes per instruction.
+- `highlightTac` (CodeEditor highlighting from `scanTac`), and `code.ts`:
+  `readCode(text)` (the instructions or the diagnostics, capped at
+  `MAX_INSTRUCTIONS` = 400), `readNames(text)` and `badNames(names)` for the
+  fields that take variable names.
+
 ### 5.3 UI kit (`$lib/components/ui/`)
 
 `Button`, `IconButton`, `Toggle`, `SegmentedControl`, `Tabs`, `Panel`,
@@ -2412,7 +3576,9 @@ diagnostics, and an optional `highlight` range), `StepControls` + `Stepper` clas
 `PresetMenu` (grouped presets with citations), `CitationTag`, `CharStream`
 (input characters with visible whitespace and highlight ranges), `StringSetView`,
 `TokenPairs` (token output in either lecture format), `CopyLinkButton`,
-`ToolPage`, `Disclosure` (for slide questions' answers), `Updating` (a
+`ToolPage`, `Disclosure` (for slide questions' answers), `SlidePresetNote`
+(a preset's description and its slide questions, `SlideQuestion` in
+`slide-question.ts`, each answer behind a `Disclosure`), `Updating` (a
 delayed "Updating…" mark for results being recomputed) and the `WorkerTask`
 class (§5.4).
 

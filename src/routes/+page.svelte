@@ -54,7 +54,7 @@
 	<section class="section" id="reference" aria-labelledby="reference-title">
 		<header class="section-head">
 			<h2 id="reference-title">Reference</h2>
-			<p>Symbols and conventions shared by the tools, and the midterm review list</p>
+			<p>Symbols and conventions shared by the tools, and the midterm and final review lists</p>
 		</header>
 		<ul class="cards">
 			<li>
@@ -84,6 +84,21 @@
 					>
 					<span class="card-sample" aria-hidden="true"
 						>★★ Phases of Compilation · ★ T-Diagrams · ★ Regular Expressions</span
+					>
+				</a>
+			</li>
+			<li>
+				<a class="card" href={resolve('/final')}>
+					<span class="card-title">
+						Final Review
+						<Icon name="arrow-right" size={18} class="card-arrow" />
+					</span>
+					<span class="card-summary"
+						>The final review list, with the tools and notation sections on this site for each
+						topic.</span
+					>
+					<span class="card-sample" aria-hidden="true"
+						>★★ Contents of AR · ★ Nest level · ★ RIG</span
 					>
 				</a>
 			</li>

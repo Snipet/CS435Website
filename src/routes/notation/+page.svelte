@@ -32,7 +32,22 @@
 		sumTrees
 	} from '$lib/components/grammar/fixtures';
 	import GrammarClasses from '$lib/components/grammar/GrammarClasses.svelte';
+	import CfgView from '$lib/components/cfg/CfgView.svelte';
 	import LegendGlyph, { type GlyphKind } from './LegendGlyph.svelte';
+	import {
+		ACCUMULATOR_TRACE,
+		ALLOCATED_LINES,
+		AR_FIELDS,
+		CONSTANT_RULES,
+		CONSTANT_VALUES,
+		LIVENESS_RULES,
+		LOOP_CFG,
+		SPILL_CODE,
+		STACK_PROGRAM,
+		TAC_GRAMMAR,
+		backendLinks,
+		type BackendSectionId
+	} from './backend-notation';
 	import {
 		danglingElseGrammar,
 		ebnfRewrites,
@@ -124,10 +139,28 @@
 				{ id: 'bison', title: 'Precedence in bison' },
 				{ id: 'grammar-classes', title: 'Grammar classes' }
 			]
+		},
+		{
+			id: 'backend',
+			title: 'Run time, code generation and optimization',
+			sections: [
+				{ id: 'activation-records', title: 'Activation records' },
+				{ id: 'stack-code', title: 'Stack-machine code' },
+				{ id: 'three-address', title: 'Three-address code' },
+				{ id: 'flow-graphs', title: 'Basic blocks and flow graphs' },
+				{ id: 'dataflow-values', title: 'Dataflow values' },
+				{ id: 'liveness', title: 'Liveness' },
+				{ id: 'interference', title: 'Register interference graphs' }
+			]
 		}
 	] as const;
 
-	const sections = [...groups[0].sections, ...groups[1].sections, ...groups[2].sections] as const;
+	const sections = [
+		...groups[0].sections,
+		...groups[1].sections,
+		...groups[2].sections,
+		...groups[3].sections
+	] as const;
 
 	type SectionId = (typeof sections)[number]['id'];
 
@@ -226,7 +259,37 @@
 			{ deck: '15', slide: [23, 25] }
 		],
 		bison: [{ deck: '15', slide: [19, 22] }],
-		'grammar-classes': [{ deck: '15', slide: 26 }]
+		'grammar-classes': [{ deck: '15', slide: 26 }],
+		'activation-records': [
+			{ deck: '18', slide: [22, 25] },
+			{ deck: '18', slide: 7 }
+		],
+		'stack-code': [
+			{ deck: '18', slide: 44 },
+			{ deck: '18', slide: [49, 52] }
+		],
+		'three-address': [
+			{ deck: '19', slide: 10 },
+			{ deck: '19', slide: 21 }
+		],
+		'flow-graphs': [
+			{ deck: '20', slide: [3, 6] },
+			{ deck: '21', slide: 4 }
+		],
+		'dataflow-values': [
+			{ deck: '21', slide: [15, 16] },
+			{ deck: '21', slide: [19, 29] },
+			{ deck: '21', slide: [38, 39] }
+		],
+		liveness: [
+			{ deck: '21', slide: [44, 51] },
+			{ deck: '22', slide: 13 }
+		],
+		interference: [
+			{ deck: '22', slide: [12, 15] },
+			{ deck: '22', slide: [23, 24] },
+			{ deck: '22', slide: 42 }
+		]
 	};
 
 	const legend: { kind: GlyphKind; name: string; text: string }[] = [
@@ -363,7 +426,7 @@
 	<title>{pageTitle('Notation')}</title>
 	<meta
 		name="description"
-		content="The notation used by the CS435 tools: regular expressions, flex patterns, finite automata, state names, transition tables, token formats, grammars, derivations, parse trees, LL(1) tables, shift-reduce parsing, LR(1) items, and parse conflicts."
+		content="The notation used by the CS435 tools: regular expressions, flex patterns, finite automata, state names, transition tables, token formats, grammars, derivations, parse trees, LL(1) tables, shift-reduce parsing, LR(1) items, parse conflicts, activation records, stack-machine and three-address code, flow graphs, dataflow values, liveness, and register interference graphs."
 	/>
 </svelte:head>
 
@@ -420,6 +483,19 @@
 	{@const link = sectionLink(id)}
 	{#if link}
 		<p class="tool-line">
+			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- toolLink resolves the path (toolHref) -->
+			<a href={link.href}
+				>Open {link.what} in {link.title}&nbsp;<Icon name="arrow-right" size={14} /></a
+			>
+		</p>
+	{/if}
+{/snippet}
+
+<!-- The tool that runs a section's example in the last group, opened on it. -->
+{#snippet openLine(id: BackendSectionId)}
+	{@const link = backendLinks[id]}
+	{#if link}
+		<p class="open-line">
 			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- toolLink resolves the path (toolHref) -->
 			<a href={link.href}
 				>Open {link.what} in {link.title}&nbsp;<Icon name="arrow-right" size={14} /></a
@@ -2352,6 +2428,265 @@
 				</figure>
 				{@render toolLine('grammar-classes')}
 			</section>
+
+			<p class="group-label">{groups[3].title}</p>
+
+			<!-- Activation records -->
+			<section aria-labelledby="activation-records">
+				{@render sectionHead('activation-records', 'Activation records')}
+				<p>
+					An <dfn>activation record</dfn> (AR), or frame, holds what one activation of a procedure
+					needs. The ARs of the procedures active at a point are on the stack, the caller’s above
+					the callee’s. An AR of <span class="f">f(x : Int)</span>, as Example 2 lays it out:
+				</p>
+				<div class="table-wrap">
+					<table class="ref compact">
+						<thead><tr><th scope="col">Field</th><th scope="col">Holds</th></tr></thead>
+						<tbody>
+							{#each AR_FIELDS as field (field.name)}
+								<tr><td class="f">{field.name}</td><td>{field.holds}</td></tr>
+							{/each}
+						</tbody>
+					</table>
+				</div>
+				<dl class="rules">
+					<dt>Return addresses</dt>
+					<dd>
+						Named by markers written in the program after a call:
+						<span class="f">(*)</span>, <span class="f">(**)</span>, … , never by code addresses.
+					</dd>
+					<dt>Activation tree</dt>
+					<dd>
+						A node per activation, its children the activations it makes, left to right in the order
+						it makes them. The root is <span class="f">Main</span>.
+					</dd>
+					<dt>Memory pictures</dt>
+					<dd>
+						Low address at the top, high address at the bottom: Code, Static Data, then the Stack
+						growing down toward the Heap, which grows up toward it.
+					</dd>
+				</dl>
+				{@render openLine('activation-records')}
+			</section>
+
+			<!-- Stack-machine code -->
+			<section aria-labelledby="stack-code">
+				{@render sectionHead('stack-code', 'Stack-machine code')}
+				<p>
+					A stack machine takes its operands from the top of the stack and puts the result back:
+					<span class="f">push i</span> places the integer i on top, <span class="f">add</span> pops
+					two elements and pushes their sum. 7 + 5 is
+					{#each STACK_PROGRAM as line, i (i)}{#if i},
+						{/if}<span class="f">{line}</span>{/each}.
+				</p>
+				<p>
+					With an accumulator, the top of the stack is kept in a register,
+					<span class="f">acc</span>; <span class="f">tos</span> is the top of the stack in memory. 3
+					+ (7 + 5):
+				</p>
+				<div class="table-wrap">
+					<table class="ref compact">
+						<thead
+							><tr><th scope="col">Code</th><th scope="col">Acc</th><th scope="col">Stack</th></tr
+							></thead
+						>
+						<tbody>
+							{#each ACCUMULATOR_TRACE as row, i (i)}
+								<tr
+									><td class="f">{row.code}</td><td class="f">{row.acc}</td><td class="f"
+										>{row.stack}</td
+									></tr
+								>
+							{/each}
+						</tbody>
+					</table>
+				</div>
+				<dl class="rules">
+					<dt>Stacks</dt>
+					<dd>
+						Written top first; <span class="f">&lt;init&gt;</span> is what was on the stack before the
+						code.
+					</dd>
+					<dt>Invariant</dt>
+					<dd>
+						The code of an expression leaves its value in the accumulator and the stack as it found
+						it.
+					</dd>
+				</dl>
+				{@render openLine('stack-code')}
+			</section>
+
+			<!-- Three-address code -->
+			<section aria-labelledby="three-address">
+				{@render sectionHead('three-address', 'Three-address code')}
+				<p>
+					The intermediate language of the optimization tools. Id-s are register names
+					(temporaries); a constant can stand for an id on a right-hand side.
+				</p>
+				<figure>
+					<pre class="code">{TAC_GRAMMAR}</pre>
+					<figcaption><CitationTag cite={{ deck: '19', slide: 10 }} /></figcaption>
+				</figure>
+				<dl class="rules">
+					<dt>Assignment</dt>
+					<dd>
+						<span class="f">:=</span>; tools read <span class="f">=</span> as
+						<span class="f">:=</span>.
+					</dd>
+					<dt>Labels</dt>
+					<dd>
+						<span class="f">L:</span> at the margin, the instructions indented under it; a label may also
+						stand in front of an instruction on its line.
+					</dd>
+					<dt>Calls</dt>
+					<dd>
+						<span class="f">param t1</span> for each argument, then
+						<span class="f">t := call f, n</span>.
+					</dd>
+					<dt>Spill code</dt>
+					<dd>
+						{#each SPILL_CODE as line, i (i)}{#if i}
+								and
+							{/if}<span class="f">{line}</span>{/each}
+						move a spilled temporary between its register and its memory location fa.
+					</dd>
+					<dt>Unknown conditions</dt>
+					<dd>
+						<span class="f">if … goto L</span> is a branch whose condition the slide does not give.
+					</dd>
+				</dl>
+				{@render openLine('three-address')}
+			</section>
+
+			<!-- Basic blocks and flow graphs -->
+			<section aria-labelledby="flow-graphs">
+				{@render sectionHead('flow-graphs', 'Basic blocks and flow graphs')}
+				<p>
+					A <dfn>basic block</dfn> is a maximal sequence of instructions with no labels except at
+					the first instruction and no branches except in the last. A <dfn>control-flow graph</dfn>
+					(CFG) has the basic blocks as nodes and an edge from A to B when execution can flow from the
+					last instruction of A to the first of B.
+				</p>
+				<figure>
+					<div class="example cfg-example">
+						<CfgView cfg={LOOP_CFG} ariaLabel="The control-flow graph of the loop" />
+					</div>
+					<figcaption>
+						<span>x := 1, i := 1, then the loop L: x := x * x, i := i + 1, if i &lt; 10 goto L</span
+						>
+						<CitationTag cite={{ deck: '20', slide: 6 }} />
+					</figcaption>
+				</figure>
+				<dl class="rules">
+					<dt>Blocks</dt>
+					<dd>
+						One box each, its instructions top to bottom, named B1, B2, … in program order. As on
+						the slides, a box leaves out labels and <span class="f">goto</span>, and shows a branch
+						by its condition (<span class="f">i &lt; 10</span>).
+					</dd>
+					<dt>Leaders</dt>
+					<dd>A block starts at the first instruction, at a label, and after a jump.</dd>
+					<dt>Entry and exit</dt>
+					<dd>One entry node into the first block; the blocks that end the code lead to exit.</dd>
+				</dl>
+				{@render openLine('flow-graphs')}
+			</section>
+
+			<!-- Dataflow values -->
+			<section aria-labelledby="dataflow-values">
+				{@render sectionHead('dataflow-values', 'Dataflow values')}
+				<p>
+					Constant propagation gives a variable one of three values at each program point.
+					<span class="f">C(x, s, in)</span> is the value of x before statement s,
+					<span class="f">C(x, s, out)</span> after it; graphs write them as
+					<span class="f">X = 3</span> between the statements and on the edges.
+				</p>
+				<div class="table-wrap">
+					<table class="ref compact">
+						<thead><tr><th scope="col">Value</th><th scope="col">Interpretation</th></tr></thead>
+						<tbody>
+							{#each CONSTANT_VALUES as v (v.value)}
+								<tr><td class="f">{v.value}</td><td>{v.meaning}</td></tr>
+							{/each}
+						</tbody>
+					</table>
+				</div>
+				<p>Statement s has the predecessors p₁, …, pₙ:</p>
+				<ol class="numbered f-list">
+					{#each CONSTANT_RULES as rule, i (i)}<li><span class="f long">{rule}</span></li>{/each}
+				</ol>
+				<dl class="rules">
+					<dt>Ordering</dt>
+					<dd>
+						<span class="f">⊥ &lt; c &lt; ⊤</span>, constants incomparable; rules 1–4 are
+						<span class="f long"
+							>C(x, s, in) = lub &#123; C(x, p, out) | p a predecessor of s &#125;</span
+						>.
+					</dd>
+					<dt>Start</dt>
+					<dd>
+						<span class="f">C(x, s, in) = ⊤</span> at the entry, ⊥ everywhere else; values only rise,
+						so each changes at most twice.
+					</dd>
+				</dl>
+				{@render openLine('dataflow-values')}
+			</section>
+
+			<!-- Liveness -->
+			<section aria-labelledby="liveness">
+				{@render sectionHead('liveness', 'Liveness')}
+				<p>
+					A variable x is <dfn>live</dfn> at statement s if some statement s′ uses x, there is a
+					path from s to s′, and that path has no assignment to x in between.
+					<span class="f">L(x, s, in)</span> and <span class="f">L(x, s, out)</span> are true or
+					false; a graph writes the set of live variables at each point,
+					<span class="f">&#123;a,c,f&#125;</span>.
+				</p>
+				<ol class="numbered f-list">
+					{#each LIVENESS_RULES as rule, i (i)}<li><span class="f long">{rule}</span></li>{/each}
+				</ol>
+				<dl class="rules">
+					<dt>Direction</dt>
+					<dd>
+						Backward: from the exit toward the entry, all values false at first. Constant
+						propagation runs forward.
+					</dd>
+					<dt>Dead code</dt>
+					<dd>An assignment <span class="f">x := …</span> with x dead right after it.</dd>
+				</dl>
+				{@render openLine('liveness')}
+			</section>
+
+			<!-- Register interference graphs -->
+			<section aria-labelledby="interference">
+				{@render sectionHead('interference', 'Register interference graphs')}
+				<p>
+					The <dfn>register interference graph</dfn> (RIG) has a node for each temporary and an edge
+					between two temporaries live at the same point. A coloring with k colors puts the
+					temporaries in k registers, named <span class="f">r1</span>, …,
+					<span class="f">rk</span>:
+				</p>
+				<figure>
+					<pre class="code">{ALLOCATED_LINES.join('\n')}</pre>
+					<figcaption>
+						<span>The code of slide 13 with k = 4</span>
+						<CitationTag cite={{ deck: '22', slide: 21 }} />
+					</figcaption>
+				</figure>
+				<dl class="rules">
+					<dt>Simplify</dt>
+					<dd>
+						Remove a node with fewer than k neighbors and push it on a stack, until the graph is
+						empty; then pop each node and give it a color its neighbors do not have.
+					</dd>
+					<dt>Spill</dt>
+					<dd>
+						When every node left has k or more neighbors, remove one anyway (a spill candidate); if
+						it gets no color, it lives in memory at fa.
+					</dd>
+				</dl>
+				{@render openLine('interference')}
+			</section>
 		</div>
 	</div>
 </div>
@@ -2504,18 +2839,22 @@
 		flex-wrap: wrap;
 		gap: var(--space-2);
 	}
-	.tool-line {
+	.tool-line,
+	.open-line {
 		font-size: var(--text-sm);
 	}
-	.tool-line a {
+	.tool-line a,
+	.open-line a {
 		font-weight: 500;
 		text-decoration: none;
 	}
-	.tool-line a:hover {
+	.tool-line a:hover,
+	.open-line a:hover {
 		text-decoration: underline;
 	}
 	/* Inline, after a no-break space: on a narrow screen the arrow wraps with the last word. */
-	.tool-line a :global(.icon) {
+	.tool-line a :global(.icon),
+	.open-line a :global(.icon) {
 		display: inline-block;
 		vertical-align: -2px;
 	}
@@ -2657,6 +2996,23 @@
 	}
 	.sym {
 		font-size: 1.1em;
+	}
+
+	.numbered {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-1);
+		margin: 0;
+		padding-left: 1.75rem;
+	}
+	.numbered li::marker {
+		color: var(--text-3);
+		font-variant-numeric: tabular-nums;
+	}
+	.cfg-example {
+		display: flex;
+		justify-content: center;
+		min-width: 0;
 	}
 
 	.rules {

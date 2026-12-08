@@ -29,12 +29,26 @@ describe('formatCitation', () => {
 		expect(formatCitation({ deck: '14', slide: 19 })).toBe('Bottom-up Parsing II · slide 19');
 		expect(formatCitation({ deck: '15', slide: 26 })).toBe('Bottom-up Parsing III · slide 26');
 	});
+
+	it('cites the decks from bison to register allocation by their titles', () => {
+		expect(formatCitation({ deck: '16', slide: 9 })).toBe('Parsing with Bison · slide 9');
+		expect(formatCitation({ deck: '17', slide: [25, 28] })).toBe(
+			'Semantic Analysis and Symbol Tables · slides 25–28'
+		);
+		expect(formatCitation({ deck: '18', slide: 52 })).toBe('Run-time Environments · slide 52');
+		expect(formatCitation({ deck: '19', slide: 12 })).toBe('Code Generation · slide 12');
+		expect(formatCitation({ deck: '20', slide: [20, 32] })).toBe(
+			'Local Optimizations · slides 20–32'
+		);
+		expect(formatCitation({ deck: '21', slide: 16 })).toBe('Global Optimizations · slide 16');
+		expect(formatCitation({ deck: '22', slide: 13 })).toBe('Register Allocation · slide 13');
+	});
 });
 
 describe('decks', () => {
-	it('lists every deck from 00 to 15 under its own id, with a title and a topic', () => {
+	it('lists every deck from 00 to 22 under its own id, with a title and a topic', () => {
 		const ids = Object.keys(decks).sort();
-		expect(ids).toEqual(Array.from({ length: 16 }, (_, i) => String(i).padStart(2, '0')));
+		expect(ids).toEqual(Array.from({ length: 23 }, (_, i) => String(i).padStart(2, '0')));
 		for (const [id, deck] of Object.entries(decks)) {
 			expect(deck.id).toBe(id);
 			expect(deck.title.length).toBeGreaterThan(0);
