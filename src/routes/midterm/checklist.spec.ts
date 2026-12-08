@@ -294,8 +294,12 @@ describe('the page', () => {
 				/<label class="check[^"]*"><input type="checkbox"([^>]*)\/><span class="print-box[^"]*" aria-hidden="true">(.)<\/span><span class="text[^"]*">([^<]*)<\/span>(?:<span class="visually-hidden[^"]*">([^<]*)<\/span>)?<\/label>/g
 			)
 	];
-	const source = readFileSync(new URL('./+page.svelte', import.meta.url), 'utf8');
-	const script = /<script lang="ts">([\s\S]*?)<\/script>/.exec(source)?.[1] ?? '';
+	// The page draws the list with the shared review-list component.
+	const source = readFileSync(
+		new URL('../../lib/components/review/ReviewList.svelte', import.meta.url),
+		'utf8'
+	);
+	const script = /<script lang="ts"[^>]*>([\s\S]*?)<\/script>/.exec(source)?.[1] ?? '';
 	const rules = cssRules(/<style>([\s\S]*?)<\/style>/.exec(source)?.[1] ?? '');
 
 	it('gives every line a checkbox labeled with its text, unchecked before the stored checks are read', () => {
@@ -360,7 +364,7 @@ describe('the page', () => {
 		expect(setter).toMatch(/clearGroup\?\.contains\(document\.activeElement\)/);
 		expect(setter).toContain('countEl?.focus()');
 		// The checks read from another tab, and cleared here, take that way too.
-		expect(script).toContain('if (stored) setChecked(knownIds(stored));');
+		expect(script).toContain('if (stored) setChecked(knownIds(stored, lines));');
 		expect(script).toMatch(/async function clearChecks\(\) \{\s*setChecked\(new Set\(\)\);/);
 	});
 

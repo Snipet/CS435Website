@@ -43,6 +43,19 @@ import { presetById as tDiagramsPreset } from '$lib/tools/t-diagrams/presets';
 import type { TDiagramsHash } from '$lib/tools/t-diagrams/state';
 import type { ToolMeta } from '$lib/tools/types';
 import { encode } from '$lib/url-state';
+import {
+	KIND_LABELS,
+	allTopics as allTopicsOf,
+	isInline,
+	sectionStars,
+	sectionTitle,
+	topicOf,
+	type Chip,
+	type Section as AnySection,
+	type Stars,
+	type Topic as AnyTopic,
+	type TopicOptions
+} from '$lib/components/review/list';
 
 // ---------------------------------------------------------------------------
 // Copy
@@ -451,43 +464,14 @@ function conflictsOn(id: keyof typeof CONFLICTS_PRESETS, example: string): Topic
 // The list
 // ---------------------------------------------------------------------------
 
-/** Asterisks on a line of the list. */
-export type Stars = 0 | 1 | 2;
+/** A line of the list: its text, asterisks, links and the points under it (`$lib/components/review/list`). */
+export type Topic = AnyTopic<TopicLink>;
+/** A group of the list, with its top-level lines and the topics under them. */
+export type Section = AnySection<TopicLink>;
+export type { Stars };
 
-export interface Topic {
-	/** The line as written in the list, without its asterisks. */
-	text: string;
-	stars: Stars;
-	links: readonly TopicLink[];
-	/** The points listed under the topic. */
-	sub: readonly Topic[];
-}
-
-/**
- * One group of the list. `heads` are its top-level lines: one for most groups,
- * several where the list gives a run of topics with nothing under them.
- */
-export interface Section {
-	/** Anchor id on the page. */
-	id: string;
-	heads: readonly Topic[];
-	topics: readonly Topic[];
-}
-
-interface TopicOptions {
-	stars?: Stars;
-	links?: readonly TopicLink[];
-	sub?: readonly (Topic | string)[];
-}
-
-function topic(text: string, options: TopicOptions = {}): Topic {
-	return {
-		text,
-		stars: options.stars ?? 0,
-		links: options.links ?? [],
-		sub: (options.sub ?? []).map((s) => (typeof s === 'string' ? topic(s) : s))
-	};
-}
+const topic = (text: string, options: TopicOptions<TopicLink> = {}): Topic =>
+	topicOf<TopicLink>(text, options);
 
 const PHASES = [tool('phases')];
 /** Phases the C- compiler also carries out on a whole program. */
@@ -785,55 +769,16 @@ export const sections: readonly Section[] = [
 // Views of the list
 // ---------------------------------------------------------------------------
 
-/** A group's name: its top-level lines, joined as the list would run them together. */
-export function sectionTitle(section: Section): string {
-	return section.heads.map((h) => h.text).join('; ');
-}
-
-/** The most asterisks on a group's top-level lines. */
-export function sectionStars(section: Section): Stars {
-	return section.heads.reduce<Stars>((n, h) => (h.stars > n ? h.stars : n), 0);
-}
-
-/**
- * Whether the points under a topic fit on one line: none of them has links or
- * points of its own. Otherwise each is drawn as a row.
- */
-export function isInline(sub: readonly Topic[]): boolean {
-	return sub.every((s) => s.links.length === 0 && s.sub.length === 0);
-}
+export { isInline, sectionStars, sectionTitle };
 
 /** Every line of the list, top to bottom, with its depth (0 for a group's top-level lines). */
-export function allTopics(list: readonly Section[] = sections): { topic: Topic; depth: number }[] {
-	const out: { topic: Topic; depth: number }[] = [];
-	const walk = (t: Topic, depth: number) => {
-		out.push({ topic: t, depth });
-		for (const s of t.sub) walk(s, depth + 1);
-	};
-	for (const section of list) {
-		for (const head of section.heads) walk(head, 0);
-		for (const t of section.topics) walk(t, 1);
-	}
-	return out;
-}
+export const allTopics = (list: readonly Section[] = sections) => allTopicsOf(list);
 
 // ---------------------------------------------------------------------------
 // Chips
 // ---------------------------------------------------------------------------
 
-/** A link as the page shows it: "Tool: Thompson's Construction", "Notation: Chomsky hierarchy". */
-export interface Chip {
-	kind: 'tool' | 'notation';
-	/** The tool's title or the notation section's heading. */
-	name: string;
-	/** What the tool is opened on, when the link carries a state. */
-	example?: string;
-	/** The example is an input or an expression. */
-	code?: boolean;
-	href: string;
-}
-
-export const KIND_LABELS: Record<Chip['kind'], string> = { tool: 'Tool', notation: 'Notation' };
+export { KIND_LABELS, type Chip };
 
 /**
  * The chip of a link, or null when its tool is not part of the site. `lookup`

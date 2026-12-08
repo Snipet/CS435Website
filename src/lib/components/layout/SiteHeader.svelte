@@ -118,7 +118,7 @@
 			gap: var(--space-3);
 		}
 	}
-	/* Phones: the three links fit beside the brand without scrolling. */
+	/* Phones: the four links fit beside the brand without scrolling. */
 	@media (max-width: 420px) {
 		.inner {
 			gap: var(--space-2);
@@ -127,7 +127,8 @@
 			gap: 2px;
 		}
 		nav a {
-			padding: 6px 7px;
+			padding: 6px 5px;
+			font-size: 0.8125rem;
 		}
 	}
 	@media (max-width: 374px) {

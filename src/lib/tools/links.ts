@@ -58,6 +58,53 @@ export interface LinkStates {
 	cminus: { source: string; input?: string };
 	/** `program` is TM assembly text; `input` is the input queue, space-separated. */
 	'tiny-vm': { program: string; input?: string };
+	/**
+	 * `spec` is a bison specification (theory/bison), `input` the text it
+	 * parses; `symbols` the symbol values typed in for its tokens.
+	 */
+	sdt: { spec: string; input: string; symbols?: string };
+	/**
+	 * `source` is a program in the deck's C-like notation (theory/scope);
+	 * absent `rules`: C's (declare before use).
+	 */
+	'symbol-table': {
+		source: string;
+		rules?: 'c' | 'java';
+		view?: 'symbols' | 'types' | 'scoping';
+		impl?: 'both' | 'list' | 'hash';
+	};
+	/**
+	 * `source` is a program of expressions (theory/igen), one per line or
+	 * separated by `;`; absent options: mode 'rules', S = 4, top-test loops,
+	 * the last step.
+	 */
+	igen: {
+		source: string;
+		mode?: 'rules' | 'direct';
+		size?: number;
+		loop?: 'top-test' | 'inverted';
+		step?: number | null;
+	};
+	/**
+	 * The optimization tools share one shape: `code` is three-address code in
+	 * the decks' notation (theory/tac), `live` the variables live after it
+	 * (absent: every variable).
+	 */
+	'local-opt': { code: string; live?: string[] };
+	dataflow: { code: string; live?: string[]; analysis?: 'constants' | 'liveness' };
+	'register-allocation': { code: string; live?: string[]; k?: number };
+	/** `expr` is an integer expression (`3 + (7 + 5)`); absent `machine`: the accumulator machine. */
+	'stack-machine': { expr: string; machine?: 'stack' | 'accumulator' | 'x86' };
+	/**
+	 * `source` is a program in the deck's language (theory/activation); `data`
+	 * the declarations the Alignment tab lays out in words of `word` bytes.
+	 */
+	'activation-records': {
+		source: string;
+		tab?: 'activations' | 'lifetimes' | 'memory' | 'alignment';
+		data?: string;
+		word?: 4 | 8;
+	};
 }
 
 export type LinkSlug = keyof LinkStates;

@@ -15,6 +15,7 @@ export { default as Panel } from './Panel.svelte';
 export { default as PresetMenu } from './PresetMenu.svelte';
 export { default as RegexField, DEFAULT_SYMBOLS, type PaletteSymbol } from './RegexField.svelte';
 export { default as SegmentedControl } from './SegmentedControl.svelte';
+export { default as SlidePresetNote } from './SlidePresetNote.svelte';
 export { default as Select } from './Select.svelte';
 export { default as StepControls } from './StepControls.svelte';
 export { default as StringSetView } from './StringSetView.svelte';
@@ -42,6 +43,7 @@ export {
 } from './worker-task.svelte';
 export type { TaskWorker } from './worker-protocol';
 export { applyAliases, DEFAULT_ALIASES } from './regex-aliases';
+export type { SlideQuestion } from './slide-question';
 export { formatLexeme, formatTokenPair, type TokenFormat } from './token-format';
 export { toneColors, toneStyle, paletteIndex } from './tones';
 export type {

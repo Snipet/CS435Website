@@ -18,7 +18,14 @@ export type DeckId =
 	| '12'
 	| '13'
 	| '14'
-	| '15';
+	| '15'
+	| '16'
+	| '17'
+	| '18'
+	| '19'
+	| '20'
+	| '21'
+	| '22';
 
 export interface Deck {
 	id: DeckId;
@@ -51,7 +58,26 @@ export const decks: Record<DeckId, Deck> = {
 		title: 'Bottom-up Parsing II',
 		topic: 'Shift-reduce parsing and LR tables'
 	},
-	'15': { id: '15', title: 'Bottom-up Parsing III', topic: 'LR(1) items, conflicts, precedence' }
+	'15': { id: '15', title: 'Bottom-up Parsing III', topic: 'LR(1) items, conflicts, precedence' },
+	'16': { id: '16', title: 'Parsing with Bison', topic: 'Grammar files and semantic values' },
+	'17': {
+		id: '17',
+		title: 'Semantic Analysis and Symbol Tables',
+		topic: 'Scopes, symbol tables, type checking'
+	},
+	'18': {
+		id: '18',
+		title: 'Run-time Environments',
+		topic: 'Activation records, memory layout, stack machines'
+	},
+	'19': { id: '19', title: 'Code Generation', topic: 'Intermediate code and its translation' },
+	'20': { id: '20', title: 'Local Optimizations', topic: 'Basic blocks and local optimizations' },
+	'21': {
+		id: '21',
+		title: 'Global Optimizations',
+		topic: 'Constant propagation and liveness analysis'
+	},
+	'22': { id: '22', title: 'Register Allocation', topic: 'Interference graphs and graph coloring' }
 };
 
 export interface Citation {
