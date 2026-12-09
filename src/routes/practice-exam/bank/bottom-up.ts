@@ -110,7 +110,7 @@ export const questions: Question[] = [
 				why: 'Left factoring is a requirement of predictive top-down parsing; a bottom-up parser needs none.'
 			},
 			{
-				text: 'A left-recursive grammar such as `E → E + ( E ) | int` can be parsed without removing the left recursion.',
+				text: 'The left-recursive grammar `E → E + ( E ) | int` can be parsed without removing the left recursion.',
 				correct: true,
 				why: 'A bottom-up parser needs no removal of left recursion; the slides parse this very grammar bottom-up.'
 			},
@@ -120,7 +120,7 @@ export const questions: Question[] = [
 				why: 'It starts at the leaves, the tokens, and builds the tree upward to the root.'
 			}
 		],
-		cite: { deck: '13', slide: [2, 3] },
+		cite: { deck: '13', slide: [2, 4] },
 		explanation:
 			'LR stands for a left-to-right scan of the tokens and a rightmost derivation, built in reverse: the parser reduces the string to the start symbol, and its reductions read backward are a rightmost derivation. Unlike an LL(1) parser it needs neither left factoring nor the removal of left recursion.'
 	},
@@ -506,7 +506,7 @@ export const questions: Question[] = [
 		kind: 'fill',
 		topic: 'bottom-up',
 		prompt:
-			'The grammar below is given the new start symbol `S’` and the production `S’ → S`. In `Closure({ [S’ → • S, $] })`, computed as on the slides, give the set of lookaheads with which each of the following appears, or write `none` if it does not appear at all: `S → • A B` with [[1]], `A → • A a` with [[2]], `B → • b` with [[3]]. Counting two items that differ only in their lookahead as two, the closure holds [[4]] LR(1) items.',
+			'The grammar below is given the new start symbol `S’` and the production `S’ → S`.\n\nIn `Closure({ [S’ → • S, $] })`, computed as on the slides, give the set of lookaheads with which each of the following appears, or write `none` if it does not appear at all: `S → • A B` with [[1]], `A → • A a` with [[2]], `B → • b` with [[3]]. Counting two items that differ only in their lookahead as two, the closure holds [[4]] LR(1) items.',
 		code: NULLABLE,
 		blanks: [
 			{ label: 'Lookaheads of S → • A B', answer: '$', match: 'set' },
@@ -590,18 +590,18 @@ export const questions: Question[] = [
 		kind: 'open',
 		topic: 'bottom-up',
 		prompt:
-			'For an item `[X → α • Y β, a]`, Closure adds `[Y → • γ, b]` for every production `Y → γ` and every `b ∈ First(βa)`. Explain why the lookaheads of the added items are taken from First(βa): use what the slides say an item `[X → α • Y β, a]` means, and say in which case `a` itself is one of these lookaheads.',
+			'For an item `[X → α • Y β, a]`, Closure adds `[Y → • γ, b]` for every production `Y → γ` and every `b ∈ First(βa)`. Explain why the lookaheads of the added items are taken from First(βa): use what the slides say an item `[X → α • Y β, a]` means, and say for which β the set First(βa) depends on `a`.',
 		answer:
-			'The item says that the parser is trying to find an X followed by an a, has α on top of the stack, and next needs to see a prefix derived from Y β a. To find the Y it has to find the right-hand side γ of one of the productions of Y, which is why the items with the dot in front of γ are added. In this context the string derived from Y is followed by what β a derives, so the terminals that can come right after the Y are those that can begin a string derived from β a: First(βa). The terminal a is among them only when β is empty or can derive ε; otherwise all of them come from β.',
+			'The item says that the parser is trying to find an X followed by an a, has α on top of the stack, and next needs to see a prefix derived from Y β a. To find the Y it has to find the right-hand side γ of one of the productions of Y, which is why the items with the dot in front of γ are added. In this context the string derived from Y is followed by what β a derives, so the terminals that can come right after the Y are those that can begin a string derived from β a: First(βa). First(βa) depends on a only when β is empty or can derive ε, and then a is one of the lookaheads; otherwise First(βa) is First(β), whatever a is.',
 		rubric: [
 			'[X → α • Y β, a] means that α is on the stack and that the input to come has to begin with a string derived from Y β, followed by a.',
 			'Finding a Y means finding the right-hand side of a production Y → γ, so items [Y → • γ, …] join the context.',
 			'What follows this Y is the beginning of a string derived from β a, so the lookahead b of a new item ranges over First(βa).',
-			'a itself is a lookahead of the new items only if β is empty or derives ε.'
+			'First(βa) depends on a exactly when β is empty or derives ε (a is then one of the lookaheads); otherwise it is First(β).'
 		],
 		cite: { deck: '15', slide: 10 },
 		explanation:
-			'[X → α•Yβ, a] needs a prefix derived from Yβa. The terminal after the Y is therefore the first terminal of a string derived from βa, which is a itself only when β is empty or derives ε.',
+			'[X → α•Yβ, a] needs a prefix derived from Yβa. The terminal after the Y is therefore the first terminal of a string derived from βa. When β is empty or derives ε, that terminal can be a itself; otherwise it begins a string derived from β, and First(βa) = First(β) does not depend on a.',
 		tool: 'lr1'
 	},
 	{
@@ -684,7 +684,7 @@ export const questions: Question[] = [
 		kind: 'open',
 		topic: 'bottom-up',
 		prompt:
-			'In the LR(1) DFA that the slides build for `E → E + ( E ) | int`, state 1 consists of the item `E → int •, $/+` and state 5 of the item `E → int •, )/+` (each line abbreviates two items). Explain why the construction makes two states of them, and what the parser does in each of the two states when the next token is `)`.',
+			'In the LR(1) DFA that the slides build for `E → E + ( E ) | int`, state 1 consists of the items `E → int •, $/+` and state 5 of the items `E → int •, )/+` (each abbreviates two items, one with each lookahead). Explain why the construction makes two states of them, and what the parser does in each of the two states when the next token is `)`.',
 		answer:
 			'A DFA state is a set of LR(1) items, and an LR(1) item is a production with a dot together with a lookahead terminal. Items that differ only in the lookahead are different items, so the two sets are different states. The lookaheads record what may follow the E in the context where the `int` was shifted: outside all parentheses a `+` or the end of the input, inside parentheses a `+` or a `)`. A state with [X → α•, b] is labeled with the reduction on b only. So with `)` next, state 5 reduces with E → int, while state 1 has no action: the entry is blank and the parser reports an error.',
 		rubric: [
@@ -807,7 +807,7 @@ export const questions: Question[] = [
 		kind: 'choice',
 		topic: 'bottom-up',
 		prompt:
-			'The grammar `S → if E then S | if E then S else S | OTHER` is given to Bison with the two declarations below, in this order, so that `else` has the **lower** precedence of the two. The parser reads `if E then if E then OTHER else OTHER`. With `if E then if E then S` on the stack and `else` as the next token it is in the state of the dangling-else conflict. By the rules on the slides, what does it do in that state, and what does that mean for the inner `if`?',
+			'The grammar `S → if E then S | if E then S else S | OTHER` has the two precedence declarations below, written as for Bison and in this order, so that `else` has the **lower** precedence of the two. Its LR(1) parsing table is built as on the slides, and each shift/reduce conflict is resolved by the rules on the slides. The parser reads `if E then if E then OTHER else OTHER`. With `if E then if E then S` on the stack and `else` as the next token it is in the state of the dangling-else conflict. What does it do in that state, and what does that mean for the inner `if`?',
 		code: ELSE_LOWER,
 		options: [
 			{

@@ -645,7 +645,7 @@ export const questions: Question[] = [
 		id: 'codegen-igen-unary-pattern',
 		kind: 'fill',
 		topic: 'codegen',
-		prompt: `The slides give the \`igen\` rules below, and their three-address code also has the form \`id := op id\` for a unary operator. A rule for unary minus that follows the pattern of the binary rule is: \`igen(-e1, t)\` calls \`t1 = new_temp()\`, then \`igen(e1, t1)\`, then emits one instruction of that form, written with the names \`t\` and \`t1\` of the rule: [[1]].\n\nThe translation of \`-(x + y)\` with this rule starts with \`t = new_temp()\` and \`igen(-(x + y), t)\`. ${NEW_TEMP_ORDER} In all, [[2]] instructions are emitted, and the last one is [[3]].`,
+		prompt: `The slides give the \`igen\` rules below, and their three-address code also has the form \`id := op id\` for a unary operator.\n\nA rule for unary minus that follows the pattern of the binary rule is: \`igen(-e1, t)\` calls \`t1 = new_temp()\`, then \`igen(e1, t1)\`, then emits one instruction of that form, written with the names \`t\` and \`t1\` of the rule: [[1]].\n\nThe translation of \`-(x + y)\` with this rule starts with \`t = new_temp()\` and \`igen(-(x + y), t)\`. ${NEW_TEMP_ORDER} In all, [[2]] instructions are emitted, and the last one is [[3]].`,
 		code: IGEN_RULES,
 		blanks: [
 			{

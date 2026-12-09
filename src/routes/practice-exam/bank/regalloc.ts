@@ -539,10 +539,10 @@ L2:
 		prompt:
 			"In the slides' coloring heuristic each removed node is put on a stack, and colors are assigned starting with the last node added. Explain why popping in this order guarantees a free color for every node that had fewer than k neighbors when it was removed. Then say what can go wrong if the nodes are colored in the order in which they were removed instead.",
 		answer:
-			'When a node `t` was removed, it had fewer than k neighbors among the nodes still in the graph. Those nodes are exactly the ones removed after `t`, so they lie above `t` on the stack and are the only nodes already colored when `t` is popped. `t` therefore has fewer than k colored neighbors, and one of the k colors is free for it. In removal order, the neighbors colored before `t` are the ones removed before it; the count taken at removal does not bound them, so they can hold all k colors and leave none for `t`. For example, with k = 2 and a node x whose only edges go to a, b and c, the nodes can be removed in the order a, b, c, x; colored in that order, a and b may get r1 and r2, and nothing is left for x.',
+			'When a node `t` was removed, it had fewer than k neighbors among the nodes still in the graph. Those neighbors are removed after `t`, so they lie above `t` on the stack and are colored before `t` is popped; every other neighbor of `t` was removed before `t`, lies below it on the stack and has no color yet. When `t` is popped, its colored neighbors are therefore exactly the fewer than k neighbors it had at its removal, and one of the k colors is free for it. In removal order, the neighbors colored before `t` are the ones removed before it; the count taken at removal does not bound them, so they can hold all k colors and leave none for `t`. For example, with k = 2 and a node x whose only edges go to a, b and c, the nodes can be removed in the order a, b, c, x; colored in that order, a and b may get r1 and r2, and nothing is left for x.',
 		rubric: [
 			'When `t` was removed it had fewer than k neighbors among the nodes still in the graph.',
-			'Those nodes are the ones removed after `t` (above it on the stack), and they are the only nodes colored before `t` when the stack is popped.',
+			'Of the neighbors of `t`, only those still in the graph when `t` was removed (removed after `t`, above it on the stack) are colored before `t` when the stack is popped.',
 			'So `t` has fewer than k colored neighbors and at least one of the k colors is free for it.',
 			'In removal order the neighbors colored before `t` are the ones removed before it; their number is not bounded by k, so they can hold all k colors and leave `t` without one.'
 		],
@@ -556,10 +556,16 @@ L2:
 		topic: 'regalloc',
 		tool: 'register-allocation',
 		prompt:
-			"The slides' graph coloring heuristic is run with k = 3 on the register interference graph below. Whenever more than one node may be removed, the one that comes first in alphabetical order is removed. A node that is colored gets the lowest-numbered of the registers r1, r2, r3 that none of its already colored neighbors has.\n\nThe nodes are removed in the order [[1]] (all six, first removed first). The first node to receive a register is [[2]]. `d` receives [[3]] and `a` receives [[4]].",
+			"The slides' graph coloring heuristic is run with k = 3 on the register interference graph below. Whenever more than one node may be removed, the one that comes first in alphabetical order is removed. A node that is colored gets the lowest-numbered of the registers r1, r2, r3 that none of its already colored neighbors has.\n\nThe nodes are removed in the order [[1]] (all six, first removed first, separated by commas). The first node to receive a register is [[2]]. `d` receives [[3]] and `a` receives [[4]].",
 		code: 'Nodes: a b c d e f\nEdges: a-b  a-c  a-d  b-c  c-d  d-e  d-f  e-f',
 		blanks: [
-			{ label: 'Order of removal', answer: 'b, a, c, d, e, f', match: 'sequence', wide: true },
+			{
+				label: 'Order of removal',
+				answer: 'b, a, c, d, e, f',
+				accept: ['b → a → c → d → e → f', 'b→a→c→d→e→f', 'bacdef'],
+				match: 'sequence',
+				wide: true
+			},
 			{ label: 'First node colored', answer: 'f' },
 			{ label: 'Register of d', answer: 'r3', accept: ['3', 'register 3'] },
 			{ label: 'Register of a', answer: 'r2', accept: ['2', 'register 2'] }
@@ -806,7 +812,7 @@ Loop 2:
 			'The loop makes 9 passes over the whole of `a` and `b`, using each element once per pass.',
 			'Between two uses of the same element the rest of the arrays is accessed, so the element is no longer in the cache and is fetched again: cache misses on every pass.',
 			'Loop interchange swaps the two loops: `i` becomes the outer loop and `j` the inner loop.',
-			'After the interchange all uses of `a[i]` and `b[i]` are consecutive, while the elements are in the cache, and the loop computes the same thing.'
+			'After the interchange all uses of `a[i]` and `b[i]` are consecutive, while the elements are in the cache.'
 		],
 		cite: { deck: '22', slide: [51, 52] },
 		explanation:

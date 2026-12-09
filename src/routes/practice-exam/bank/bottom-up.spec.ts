@@ -436,7 +436,7 @@ describe('bottom-up: keys the engines compute', () => {
 		const q = question('bottom-up-lookahead-splits-states', 'open');
 		const [grammar, one, five] = found(
 			q.prompt,
-			/for `(.+?)`, state 1 consists of the item `(.+?)` and state 5 of the item `(.+?)`/
+			/for `(.+?)`, state 1 consists of the items `(.+?)` and state 5 of the items `(.+?)`/
 		);
 		const { automaton, table, aug } = lr1Of(grammarOf(grammar));
 		expect(boxed(aug, automaton.states[1].items)).toEqual([squashed(one)]);
