@@ -243,6 +243,9 @@ describe('grammars: keys the engines compute', () => {
 		const q = question('grammars-language-membership', 'select');
 		const g = grammarOf(q.code ?? '');
 		expect(g.start).toBe('List');
+		// The prompt reads the grammar as a plain one: the braces are terminals, not EBNF.
+		expect(q.prompt).toContain('`{` and `}` are terminals');
+		expect(g.terminals).toEqual(expect.arrayContaining(['{', '}']));
 		const computed = q.options.map((o) => {
 			const tokens = sentenceOf(g, unmarked(o.text));
 			return tokens !== null && recognizes(g, tokens);

@@ -425,14 +425,14 @@ export const questions: Question[] = [
 				why: 'The optional part is parsed on `=` and skipped at the end of the input.'
 			},
 			{
-				text: '`E → E + int | int`',
+				text: '`S → T c | a` and `T → S b | b`',
 				correct: false,
-				why: 'Every string of `E` starts with `int`, so `int` selects both alternatives; the grammar is also left-recursive.'
+				why: '`S → T c → S b c`, so the grammar is left-recursive through `T`, and `a` can start both `T c` (through `T → S b → a b`) and the alternative `a`.'
 			}
 		],
 		cite: { deck: '11', slide: 36 },
 		explanation:
-			'Lookahead is the rule determiner (one or more tokens), and backtracking is not needed only if the grammar is suitable. One token fails when two alternatives can begin with the same token, as in `E → T + E | T`, or when a token that can start a part in brackets can also follow it. `L → id { + id }` and `L → { id + } id` generate the same strings, and only the first is suitable.',
+			'Lookahead is the rule determiner (one or more tokens), and backtracking is not needed if the grammar is suitable. One token fails when two alternatives can begin with the same token, as in `E → T + E | T`, or when a token that can start a part in brackets can also follow it. `L → id { + id }` and `L → { id + } id` generate the same strings, and only the first is suitable.',
 		tool: 'rd-predictive'
 	},
 	{
@@ -726,9 +726,9 @@ export const questions: Question[] = [
 				why: 'There is no backtracking: an entry of an LL(1) table holds one right-hand side, and a mismatch is an error.'
 			}
 		],
-		cite: { deck: '12', slide: 11 },
+		cite: { deck: '12', slide: [7, 11] },
 		explanation:
-			'The stack starts as `< S $ >`. A non-terminal on top is replaced by the right-hand side in `T[N, *next]` without reading input (a blank entry is an error); a terminal on top must equal the next token, and is then popped while `next` advances. The loop runs until the stack is empty.',
+			'LL(1) stands for a left-to-right scan, a leftmost derivation and 1 token of lookahead. The stack starts as `< S $ >`. A non-terminal on top is replaced by the right-hand side in `T[N, *next]` without reading input (a blank entry is an error); a terminal on top must equal the next token, and is then popped while `next` advances. The loop runs until the stack is empty.',
 		tool: 'll1'
 	},
 	{
@@ -737,18 +737,18 @@ export const questions: Question[] = [
 		topic: 'top-down',
 		group: 'top-down-left-recursion-rewrite',
 		prompt:
-			"The grammar `L → L + id | id` is left-recursive. Using First sets and the slides' rule for filling the LL(1) parsing table, explain why its table has a multiply defined entry, and describe the table of the grammar once the left recursion is removed as `L → id L’`, `L’ → + id L’ | ε`.",
+			"The grammar `L → L + id | id` is left-recursive. Using First sets and the slides' rule for filling the LL(1) parsing table, explain why its table has a multiply defined entry. Then describe the table of the grammar once the left recursion is removed as `L → id L’`, `L’ → + id L’ | ε`, and say whether that grammar is LL(1).",
 		answer:
 			'`L → L + id` goes in the columns of First( L + id ) = First(L) = { id }, and `L → id` goes in the columns of First( id ) = { id }. Both productions land in `[L, id]`, so the entry is multiply defined and the grammar is not LL(1): with `id` as the next token the parser cannot tell which production to use. After the rewrite, `L → id L’` is in `[L, id]`, `L’ → + id L’` is in `[L’, +]` because First( + id L’ ) = { + }, and `L’ → ε` is in `[L’, $]` because Follow(L’) = { $ }. No entry holds two productions, so the rewritten grammar is LL(1).',
 		rubric: [
 			'First( L + id ) = First(L) = { id }, so `L → L + id` is placed in column `id`.',
-			'`L → id` is placed in column `id` as well, so `[L, id]` holds two productions (is multiply defined) and the grammar is not LL(1).',
+			'`L → id` is placed in column `id` as well, so `[L, id]` holds two productions (is multiply defined).',
 			'After the rewrite, `[L, id]` holds `id L’`, `[L’, +]` holds `+ id L’`, and `[L’, $]` holds `ε` (Follow(L’) = { $ }).',
 			'No entry of the rewritten table is multiply defined, so the rewritten grammar is LL(1).'
 		],
 		cite: { deck: '12', slide: [24, 26] },
 		explanation:
-			'Every string derived through `L → L + id` starts with the `id` that `L → id` also starts with, so the two productions meet in `[L, id]`: G is not LL(1) if G is left recursive. Removing the left recursion (right recursion is okay) leaves one production per entry here.',
+			'Every string derived through `L → L + id` starts with the `id` that `L → id` also starts with, so the two productions meet in `[L, id]`: G is not LL(1) if G is left recursive. In the table of the rewritten grammar `[L, id]`, `[L’, +]` and `[L’, $]` each hold one production, so no entry is multiply defined.',
 		tool: 'll1'
 	},
 	{
