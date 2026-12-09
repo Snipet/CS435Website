@@ -678,11 +678,10 @@ export const questions: Question[] = [
 			'In this grammar from the slides, `int + int + int` has only one parse tree, the one that groups the string as `( int + int ) + int`. Explain from the productions why the grouping `int + ( int + int )` has no parse tree, and name the associativity that the form of `E → E + T` gives `+`.',
 		code: CASCADE,
 		answer:
-			'A `T` derives `T * F` or `F`, and an `F` derives `int` or `( E )`, so a `T` cannot derive a `+` that is outside parentheses. The root therefore cannot apply `E → T`, whose `T` would derive both `+`; it applies `E → E + T`. The grouping `int + ( int + int )` would need the `T` of that production, to the right of the root `+`, to derive `int + int`, which is impossible. The recursion of `E → E + T` is on the left, and that makes `+` left-associative.',
+			'A `T` derives `T * F` or `F`, and an `F` derives `int` or `( E )`, so a `T` cannot derive a `+` that is outside parentheses. In the grouping `int + ( int + int )` the first `+` belongs to the root, and the only production of `E` with a `+` is `E → E + T`. The `T` of that production would then have to derive `int + int`, which is impossible. The recursion of `E → E + T` is on the left, and that makes `+` left-associative.',
 		rubric: [
 			'A `T` (through `T * F`, `F`, `int`, `( E )`) cannot derive a `+` outside parentheses.',
-			'The root cannot apply `E → T`, whose `T` would derive both `+`; it applies `E → E + T`.',
-			'The grouping `int + ( int + int )` would need the `T` of the root’s `E → E + T` to derive `int + int`, which has a `+` outside parentheses.',
+			'In the grouping `int + ( int + int )` the first `+` belongs to the root, through `E → E + T`, so the `T` of that production would have to derive `int + int`, which is impossible.',
 			'Names it: `E → E + T` is recursive on the left, which makes `+` left-associative.'
 		],
 		cite: { deck: '10', slide: [7, 10] },
