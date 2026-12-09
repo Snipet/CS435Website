@@ -213,7 +213,7 @@ export const questions: Question[] = [
 			{
 				text: 'The action `$$ = $1 * $3` runs before the action `$$ = $1 - $3`.',
 				correct: true,
-				why: "`2 * 3` is reduced to a `term` first; only then is `exp '-' term` complete on the stack."
+				why: "With `exp '-' term` on the stack and `*` as the next token the parser shifts, so `2 * 3` is reduced to a `term` before `exp '-' term` is reduced."
 			},
 			{
 				text: 'When the action `$$ = $1 - $3` runs, `$3` is 6.',
@@ -411,7 +411,7 @@ export const questions: Question[] = [
 		kind: 'select',
 		topic: 'sdt',
 		prompt:
-			"A grammar file has the declarations and rules below. Each option names the symbols on top of the parse stack and the next input token; in each, the parser could shift the token or reduce by the rule whose right-hand side is on top. By the slides' rules for Bison's precedence declarations, with a rule having the precedence of its last terminal, select every situation in which the parser **shifts**.",
+			"A grammar file has the declarations and rules below. Each option names the symbols on top of the parse stack and the next input token; in each, the parser could shift the token or reduce by the rule whose right-hand side is on top. By the slides' rules for Bison's precedence declarations, select every situation in which the parser **shifts**.",
 		code: THREE_OPERATORS,
 		options: [
 			{
@@ -452,7 +452,7 @@ export const questions: Question[] = [
 		],
 		cite: { deck: '15', slide: [19, 21] },
 		explanation:
-			'A later line declares a higher precedence, so `+` is lowest and `^` highest. A shift/reduce conflict is resolved with a shift if the input terminal has higher precedence than the rule, or if the precedences are the same and right associative; when the rule is higher, or the precedences are the same and left associative, the parser reduces. That gives a shift for `*` after `E + E`, for `^` after `E * E` and for `^` after `E ^ E`.',
+			'A rule has the precedence of its last terminal, and a later line declares a higher precedence, so `+` is lowest and `^` highest. A shift/reduce conflict is resolved with a shift if the input terminal has higher precedence than the rule, or if the precedences are the same and right associative; when the rule is higher, or the precedences are the same and left associative, the parser reduces. That gives a shift for `*` after `E + E`, for `^` after `E * E` and for `^` after `E ^ E`.',
 		tool: 'conflicts'
 	},
 	{
@@ -734,12 +734,12 @@ export const questions: Question[] = [
 		prompt:
 			"Calculator.yy has the rule `exp : exp '+' term { $$ = $1 + $3; }`. Explain why the values `$1` and `$3` are already computed when this action runs, and what becomes of the value that the action assigns to `$$`. Base the explanation on when the parser Bison generates calls an action.",
 		answer:
-			"The action is called when the parser reduces by the rule, before the left-hand side `exp` is pushed on the parse stack. The parser reduces only when the whole right-hand side `exp '+' term` is on top of the stack, so the `exp` and the `term` of the right-hand side were pushed by earlier reductions, and the actions of those reductions set their values (the value of a token comes from the scanner through `yylval`). The value assigned to `$$` becomes the value of the `exp` that is pushed, and a later reduction with this `exp` in its right-hand side reads it as one of its `$n`.",
+			"The action is called when the parser reduces by the rule, before the left-hand side `exp` is pushed on the parse stack. The parser reduces only when the whole right-hand side `exp '+' term` is on top of the stack, so the `exp` and the `term` of the right-hand side were pushed by earlier reductions, and the actions of those reductions set their values (the value of a token comes from the scanner through `yylval`). The value assigned to `$$` becomes the value of the `exp` that is pushed on the parse stack in place of the right-hand side; a later reduction with this `exp` in its right-hand side, if there is one, reads it as one of its `$n`.",
 		rubric: [
 			'The action is called when the parser reduces by the rule, before the left-hand side is pushed on the parse stack.',
 			"At that moment the whole right-hand side `exp '+' term` is on top of the stack.",
-			'The values of that `exp` and `term` were set by the actions of the earlier reductions that pushed them (the values of tokens come from the scanner through `yylval`).',
-			'`$$` becomes the value of the `exp` that is pushed, which a later reduction reads as one of its `$n`.'
+			'The values of that `exp` and `term` were set by the actions of the earlier reductions that pushed them.',
+			'`$$` becomes the value of the `exp` that is pushed on the parse stack in place of the right-hand side.'
 		],
 		cite: { deck: '16', slide: [8, 9] },
 		explanation:

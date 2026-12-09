@@ -5,6 +5,7 @@ export const questions: Question[] = [
 		id: 'local-opt-basic-block-definition',
 		kind: 'select',
 		topic: 'local-opt',
+		group: 'local-opt-cfg-fresh',
 		prompt: 'Select every statement that is true of basic blocks as the slides define them.',
 		options: [
 			{
@@ -75,6 +76,12 @@ export const questions: Question[] = [
 			{
 				label: 'Numbers of the lines that are the first instruction of a basic block',
 				answer: '1, 3, 4, 6, 7, 9',
+				accept: [
+					'(1), (3), (4), (6), (7), (9)',
+					'1, 3, 4, 6, 7 and 9',
+					'1, 3, 4, 6, 7, and 9',
+					'(1), (3), (4), (6), (7) and (9)'
+				],
 				match: 'set',
 				wide: true
 			},
@@ -195,9 +202,9 @@ export const questions: Question[] = [
 				why: 'Execution cannot jump out of a basic block except at its end, and (2) is not a branch.'
 			}
 		],
-		cite: { deck: '20', slide: 4 },
+		cite: { deck: '20', slide: [3, 18] },
 		explanation:
-			'There is no way for (3) to be executed without (2) having been executed right before, so `t + x` is 2 * x + x and (3) can become `w := 3 * x`. Whether (2) can then go is a question about the rest of the program: by the rule for dead code elimination, `t := 2 * x` is dead only if `t` does not appear anywhere else in the program, which the block alone does not show.'
+			'There is no way for (3) to be executed without (2) having been executed right before, so `t + x` is 2 * x + x and (3) can become `w := 3 * x`. Whether (2) can then go is a question about the rest of the program: by the rule for dead code elimination, `t := 2 * x` is dead if `t` does not appear anywhere else in the program, which the block alone does not show.'
 	},
 	{
 		id: 'local-opt-granularity-of-pass',
@@ -403,7 +410,7 @@ export const questions: Question[] = [
 			'At run time the division is executed only when `cond` is false, possibly never.',
 			'Folding therefore changes the behaviour of a program that may run without error, and optimization should not alter what the program computes.'
 		],
-		cite: { deck: '20', slide: 12 },
+		cite: { deck: '20', slide: [7, 12] },
 		explanation:
 			'Constant folding computes operations on constants at compile time, so it moves the evaluation of `1 / 0` from run time, where it may never happen, into the compiler. Optimization should not alter what the program computes, so an operation whose evaluation fails must not be folded.'
 	},
@@ -455,7 +462,7 @@ export const questions: Question[] = [
 		rubric: [
 			'In the form, `y` and `z` cannot be assigned after `x := y + z`, because they have already appeared; so the two right-hand sides compute the same value.',
 			'`x` cannot be assigned again either, so it still holds that value when `w := y + z` is reached.',
-			'The second statement of the example assigns `x`, `y` or `z`, a name that has already appeared.',
+			'The second statement of the example changes `x`, `y` or `z`: it assigns one of these names, which have already appeared in the block, or it changes one of them through a pointer or a call.',
 			'It is said why `w := x` is wrong in the example: `w` would receive a value other than the one the original block computes.'
 		],
 		cite: { deck: '20', slide: [14, 15] },
@@ -688,7 +695,7 @@ export const questions: Question[] = [
 		id: 'local-opt-dead-code-rounds',
 		kind: 'fill',
 		topic: 'local-opt',
-		group: 'local-opt-dead-after-copy',
+		group: 'local-opt-dead-rule',
 		tool: 'local-opt',
 		prompt:
 			'Of the variables assigned in the basic block below, only `f` appears anywhere else in the program. Dead code elimination applies the slides’ rule for a dead statement again and again, until no statement of the block is dead. Give each answer as a list of line numbers.',
@@ -704,12 +711,14 @@ export const questions: Question[] = [
 			{
 				label: 'Lines eliminated when dead code elimination is run on the block as written',
 				answer: '4, 5',
+				accept: ['(4), (5)', '4 and 5', '(4) and (5)'],
 				match: 'set'
 			},
 			{
 				label:
 					'Lines eliminated when copy propagation is run on the block first and dead code elimination after it',
 				answer: '2, 4, 5',
+				accept: ['(2), (4), (5)', '2, 4 and 5', '2, 4, and 5', '(2), (4) and (5)'],
 				match: 'set'
 			}
 		],
@@ -721,7 +730,7 @@ export const questions: Question[] = [
 		id: 'local-opt-one-pass-applies',
 		kind: 'select',
 		topic: 'local-opt',
-		group: 'local-opt-dead-after-copy',
+		group: 'local-opt-dead-rule',
 		tool: 'local-opt',
 		prompt:
 			'Of the variables assigned in the basic block below, only `d` appears anywhere else in the program. Each optimization listed is applied **alone, once**, to the block as written, by its rule on the slides. Select every optimization that changes the block.',
@@ -753,7 +762,7 @@ export const questions: Question[] = [
 				why: 'Every assigned variable appears elsewhere: `a`, `b` and `c` later in the block, `d` outside it. `b := a` is dead only after copy propagation.'
 			}
 		],
-		cite: { deck: '20', slide: 19 },
+		cite: { deck: '20', slide: [11, 19] },
 		explanation:
 			'Only copy propagation finds something to do, and it gives `c := a * a`. That leaves `b` with no other appearance, so dead code elimination can then remove `b := a`. Each local optimization does very little by itself, and performing one enables others, which is why optimizing compilers perform them repeatedly.'
 	},
@@ -778,7 +787,7 @@ export const questions: Question[] = [
 			{
 				text: 'A statement is dead only if it can never be executed.',
 				correct: false,
-				why: 'That takes dead for unreachable: the dead `a := x` of the slides’ example is executed, but nothing depends on what it computes.'
+				why: 'That takes dead for unreachable: in the slides’ example, `a := x1` is executed, yet it is dead because `a` appears nowhere else once `x := 2 * a` has become `x2 := 2 * x1`.'
 			},
 			{
 				text: '`w := rhs` in a basic block is dead if `w` does not appear anywhere else in the program.',
@@ -810,7 +819,8 @@ export const questions: Question[] = [
 		kind: 'select',
 		topic: 'local-opt',
 		group: 'local-opt-peephole',
-		prompt: 'Select every statement that the slides make about peephole optimization.',
+		prompt:
+			'Select every statement that the slides make about peephole optimization or about the optimizations presented before it.',
 		options: [
 			{
 				text: 'Peephole optimization improves assembly code.',
@@ -818,7 +828,7 @@ export const questions: Question[] = [
 				why: 'The slides introduce it as an optimization on assembly code.'
 			},
 			{
-				text: 'The local optimizations presented before it work on intermediate code and are target independent.',
+				text: 'The optimizations presented before peephole optimization work on intermediate code and are target independent.',
 				correct: true,
 				why: 'The slides say so, and add that they can be applied on assembly language also.'
 			},

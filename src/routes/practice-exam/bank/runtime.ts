@@ -202,7 +202,7 @@ export const questions: Question[] = [
 			{
 				text: 'No other activation of `Q` is active while this one runs.',
 				correct: false,
-				why: 'In Example 2 of the slides several activations of `f` are active at the same time.'
+				why: 'In Example 2 of the slides `f` calls itself, so several activations of `f` are active at the same time.'
 			},
 			{
 				text: 'The lifetime of this activation of `P` ends at the call, and a new activation of `P` begins when `Q` returns.',
@@ -215,7 +215,7 @@ export const questions: Question[] = [
 				why: 'The slides draw an arrow from an activation to each activation it calls: in their example `g` and `f` stand under `Main`, and the second `g` under `f`.'
 			}
 		],
-		cite: { deck: '18', slide: [10, 14] },
+		cite: { deck: '18', slide: [10, 15] },
 		explanation:
 			'By assumption (2) a called procedure returns control to the point immediately after the call, so Q returns before P does. The lifetime of an activation of P includes all the steps in the procedures P calls, and these nested lifetimes are what the activation tree depicts: the slides draw each activation under the one that called it. Nothing forbids recursion: in Example 2, `f` calls `f`.',
 		group: 'runtime-proper-nesting'
@@ -377,16 +377,11 @@ export const questions: Question[] = [
 				text: 'A pointer to the activation record of each procedure that `G` calls.',
 				correct: false,
 				why: 'The record holds one pointer to another record, the control link, and it points to the record of the caller.'
-			},
-			{
-				text: 'The global variables that `G` uses.',
-				correct: false,
-				why: 'A global cannot be stored in an activation record: all references to it point to the same object, and it is statically allocated.'
 			}
 		],
 		cite: { deck: '18', slide: [23, 24] },
 		explanation:
-			'A typical AR for G holds space for the return value of G, the actual parameters, the control link (a pointer to the previous activation record, the one of the caller of G), the machine status prior to calling G (contents of registers and program counter), and the local variables, which slide 23 names as the local variables of G. Object code is in the code area and globals are statically allocated; neither is in an activation record.'
+			'A typical AR for G holds space for the return value of G, the actual parameters, the control link (a pointer to the previous activation record, the one of the caller of G), the machine status prior to calling G (contents of registers and program counter), and the local variables, which slide 23 names as the local variables of G. Object code is in the code area, not in an activation record.'
 	},
 	{
 		id: 'runtime-ar-field-order',
@@ -414,7 +409,7 @@ export const questions: Question[] = [
 		kind: 'select',
 		topic: 'runtime',
 		prompt:
-			'In Example 2 of the slides, shown below, `(*)` and `(**)` mark return addresses, and each activation record of `f` holds a result, an argument, a control link and a return address. Consider the stack right after the second call to `f`: two activations of `f` have begun and neither has returned. Select every true statement.',
+			'In Example 2 of the slides, shown below, `(*)` and `(**)` mark return addresses, and each activation record of `f` holds an argument, a control link, a result and a return address. Consider the stack right after the second call to `f`: two activations of `f` have begun and neither has returned. Select every true statement.',
 		code: EXAMPLE_2,
 		options: [
 			{
@@ -553,7 +548,7 @@ export const questions: Question[] = [
 		kind: 'select',
 		topic: 'runtime',
 		prompt:
-			'This program is run from `main`; the operands of `+` are evaluated from left to right. `(*)`, `(**)` and `(***)` mark the return addresses of its three calls. Every activation record except the one of `Main` holds a result, an argument, a control link and a return address, used as in Example 2 of the slides. Consider the moment the second activation of `g` begins to execute. Select every true statement.',
+			'This program is run from `main`; the operands of `+` are evaluated from left to right. `(*)`, `(**)` and `(***)` mark the return addresses of its three calls. Every activation record except the one of `Main` holds an argument, a control link, a result and a return address, used as in Example 2 of the slides: a result field reads `(result)` until the activation it belongs to returns. Consider the moment the second activation of `g` begins to execute. Select every true statement.',
 		code: TWO_SITES,
 		options: [
 			{
@@ -594,50 +589,13 @@ export const questions: Question[] = [
 			{
 				text: 'The result field in the record of `f` holds 8.',
 				correct: false,
-				why: '8 is what the first activation of `g` returned; `f` has not returned, and its result will be 8 + 10.'
+				why: '8 is what the first activation of `g` returned; `f` has not returned, so its result field still reads `(result)`.'
 			}
 		],
 		cite: { deck: '18', slide: [24, 27] },
 		explanation:
 			'`main` calls `f(4)` (return address `(*)`); `f` calls `g(4)`, which returns 8 to `(**)`, and then `g(5)`, whose record holds 5, a control link to the record of `f` and the return address `(***)`. A control link points to the AR of the caller, so the records of both activations of `g` link to the record of `f`; a return address is where execution resumes after the call finishes, so the two differ. Main, `f` and the second `g` are active.',
 		tool: 'activation-records'
-	},
-	{
-		id: 'runtime-return-address-meaning',
-		kind: 'choice',
-		topic: 'runtime',
-		prompt:
-			'Procedure `F` calls procedure `G`, and the activation record of `G` holds a return address, as in Example 2 of the slides. By the slides, what is that return address?',
-		options: [
-			{
-				text: 'The point in `F` where execution resumes after the call to `G` finishes.',
-				correct: true,
-				why: 'The return address is where execution resumes after a procedure call finishes.'
-			},
-			{
-				text: 'The address of the first instruction of `G`.',
-				correct: false,
-				why: 'That is where the call goes to, not where execution resumes afterwards.'
-			},
-			{
-				text: 'The address of the activation record of `F`.',
-				correct: false,
-				why: 'That is the control link.'
-			},
-			{
-				text: 'The address of the field that holds the result of `G`.',
-				correct: false,
-				why: 'The result has a field of its own in the record; the return address is a point in the code.'
-			},
-			{
-				text: 'The point in `G` where execution resumes after `G` calls another procedure.',
-				correct: false,
-				why: 'That return address is kept in the record of the procedure that `G` calls.'
-			}
-		],
-		cite: { deck: '18', slide: 27 },
-		explanation:
-			'The return address is where execution resumes after a procedure call finishes. In Example 2, `(*)` in `main` and `(**)` in `f` are the return addresses of the invocations of `f`: each is the point right after a call, in the caller.'
 	},
 	{
 		id: 'runtime-ar-design-discussion',
@@ -719,12 +677,11 @@ export const questions: Question[] = [
 		answer:
 			'The slides assume that when a procedure is called, control eventually returns to the point immediately after the call (assumption 2). It follows that when P calls Q, Q returns before P does, so the lifetimes of activations are properly nested. The activation that began most recently is therefore always the first to end: last in, first out. Pushing an activation at its call and popping it at its return keeps exactly the currently active procedures on the stack.',
 		rubric: [
-			'Starts from assumption (2): a called procedure eventually returns control to the point immediately after the call.',
-			'States that when P calls Q, Q returns before P does.',
+			'Names assumption (2): when a procedure is called, control eventually returns to the point immediately after the call (or, as the slides restate it, when P calls Q, Q returns before P does).',
 			'States that the lifetimes of activations are properly nested.',
 			'Concludes that the most recently called activation is the first to return, the last-in, first-out order of a stack: push at a call, pop at a return.'
 		],
-		cite: { deck: '18', slide: [13, 16] },
+		cite: { deck: '18', slide: [10, 16] },
 		explanation:
 			'Assumption (2) requires that when P calls Q, Q returns before P does; the lifetimes of procedure activations are therefore properly nested, and since activations are properly nested, a stack can track the currently active procedures.',
 		group: 'runtime-proper-nesting'
@@ -775,7 +732,7 @@ export const questions: Question[] = [
 		cite: { deck: '18', slide: 38 },
 		explanation:
 			'From the low address to the high address the picture has Code, Static Data, Stack and Heap. The arrow of the stack points toward the high address and the arrow of the heap toward the low address: the two start at opposite ends and grow towards each other (slide 37). Other texts draw the stack and the heap the other way round; the question asks for the picture of the slides.',
-		group: 'runtime-stack-heap-growth'
+		group: 'runtime-where-values-live'
 	},
 	{
 		id: 'runtime-stack-heap-notes',
@@ -823,7 +780,7 @@ export const questions: Question[] = [
 		cite: { deck: '18', slide: [36, 37] },
 		explanation:
 			'The stack contains an AR for each currently active procedure; each AR is usually of fixed size and contains the locals. The heap contains all other data. Both grow, and care must be taken that they do not grow into each other; the solution of the notes is to start them at opposite ends of memory and let them grow towards each other.',
-		group: 'runtime-stack-heap-growth'
+		group: 'runtime-where-values-live'
 	},
 	{
 		id: 'runtime-area-notes-sections',
@@ -885,7 +842,8 @@ export const questions: Question[] = [
 		],
 		cite: { deck: '18', slide: 35 },
 		explanation:
-			'The code area contains object code and is, for most languages, fixed size and read only (`.text`). The static area contains data (not code) with fixed addresses, such as global data; it is of fixed size and may be read-only (`.rodata`) or writable (`.data` or `.bss`).'
+			'The code area contains object code and is, for most languages, fixed size and read only (`.text`). The static area contains data (not code) with fixed addresses, such as global data; it is of fixed size and may be read-only (`.rodata`) or writable (`.data` or `.bss`).',
+		group: 'runtime-where-values-live'
 	},
 	{
 		id: 'runtime-where-stored',
@@ -894,15 +852,27 @@ export const questions: Question[] = [
 		prompt:
 			'By the notes of the slides on the areas of memory, name the area that holds each item. Answer each with one of: code, static data, stack, heap.\n\nThe object code of a method: [[1]]\nA global variable: [[2]]\nThe control link in the activation record of a currently active procedure: [[3]]\nA `Bar` value that `foo` creates with `new Bar` and that is still used after `foo` returns: [[4]]\nThe local variables of a currently active procedure: [[5]]',
 		blanks: [
-			{ label: 'Object code of a method', answer: 'code', accept: ['code area'] },
+			{ label: 'Object code of a method', answer: 'code', accept: ['code area', 'code segment'] },
 			{
 				label: 'A global variable',
 				answer: 'static data',
-				accept: ['static', 'static area', 'static data area']
+				accept: ['static', 'static area', 'static data area', 'static data segment']
 			},
-			{ label: 'Control link of an active procedure', answer: 'stack' },
-			{ label: 'Value that is used after its creator returns', answer: 'heap' },
-			{ label: 'Local variables of an active procedure', answer: 'stack' }
+			{
+				label: 'Control link of an active procedure',
+				answer: 'stack',
+				accept: ['stack area', 'stack segment']
+			},
+			{
+				label: 'Value that is used after its creator returns',
+				answer: 'heap',
+				accept: ['heap area', 'heap segment']
+			},
+			{
+				label: 'Local variables of an active procedure',
+				answer: 'stack',
+				accept: ['stack area', 'stack segment']
+			}
 		],
 		cite: { deck: '18', slide: [34, 36] },
 		explanation:
