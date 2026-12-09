@@ -6,8 +6,10 @@ shift-reduce and LR(1) parsing, and parse conflicts with bison's precedence decl
 syntax-directed translation with bison actions, symbol tables and type checking; intermediate code
 generation, local optimizations and global dataflow analysis; stack machines, register allocation,
 and activation records; a C- compiler with its phases, the TINY Machine, and T-diagrams. A notation
-reference and the midterm and final review lists link topics to the tools. `docs/ARCHITECTURE.md`
-lists the tools (§2) and the conventions they follow.
+reference and the midterm and final review lists link topics to the tools, and a practice exam
+draws a paged final from a bank of AI-written questions on the final review list, scored against a
+key that cites the slides. `docs/ARCHITECTURE.md` lists the tools (§2) and the conventions they
+follow (the practice exam is §5.5).
 
 The site is a fully static [SvelteKit](https://svelte.dev/docs/kit) (Svelte 5) app, prerendered with
 `@sveltejs/adapter-static` and deployed to Cloudflare Pages.

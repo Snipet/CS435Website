@@ -406,8 +406,8 @@ describe('the page', () => {
 		}
 	});
 
-	it('links only to this page, the notation page and registered tools', () => {
-		const routes = new Set(tools.map((t) => `/${t.slug}`));
+	it('links only to this page, the notation page, the practice exam and registered tools', () => {
+		const routes = new Set(['/practice-exam', ...tools.map((t) => `/${t.slug}`)]);
 		const hrefs = [...body.matchAll(/<a\b[^>]*\bhref="([^"]*)"/g)].map((m) => m[1]);
 		for (const href of hrefs.filter((h) => !h.startsWith('#'))) {
 			const [path] = href.split('#');

@@ -5,7 +5,8 @@
  * Loads every route of a running build in headless Chrome through the DevTools
  * protocol, in light and dark (the system setting and the site's theme toggle),
  * walks through each page's tabs, view switches and presets and through every
- * step of its step controls, and measures the WCAG contrast ratio of every
+ * step of its step controls (and through an exam and its results on the practice
+ * exam), and measures the WCAG contrast ratio of every
  * visible text node (HTML and SVG) and form value against its effective
  * background: backgrounds of the ancestors and,
  * in SVG, the shapes painted under the text, composited with opacity. It also
@@ -750,6 +751,56 @@ async function auditRoute(page, route, themeName) {
 		});
 		await page.settle();
 		await audit('first lines all checked');
+	}
+
+	// The practice exam: an exam under way, its submit panel, then the results and key.
+	if (route === 'practice-exam') {
+		/** Clicks the first visible button of the main area with this text, inside `within`. */
+		const press = (label, within = 'main') =>
+			page.eval(
+				(text, scope) => {
+					const button = [...document.querySelectorAll(`${scope} button`)].find(
+						(b) => b.textContent.trim() === text && b.getBoundingClientRect().width > 0
+					);
+					button?.click();
+					return Boolean(button);
+				},
+				label,
+				within
+			);
+		await page.goto(url);
+		if (await press('Start the exam')) {
+			await page.settle();
+			await audit('exam, nothing answered');
+			await page.eval(() => {
+				const shown = (el) => el.getBoundingClientRect().width > 0;
+				const picks = [
+					...document.querySelectorAll('main input[type="checkbox"], main input[type="radio"]')
+				].filter(shown);
+				picks.forEach((box, i) => i % 2 === 0 && box.click());
+				const fields = [...document.querySelectorAll('main input[type="text"], main textarea')];
+				for (const field of fields.filter(shown)) {
+					field.value = 'x := y + 1';
+					field.dispatchEvent(new Event('input', { bubbles: true }));
+				}
+			});
+			await page.settle();
+			await audit('exam, a page answered');
+			await press('Submit exam');
+			await page.settle();
+			await audit('submit panel');
+			await press('Submit exam', 'main .confirm');
+			await page.settle();
+			await audit('results');
+			await page.eval(() => {
+				const boxes = [...document.querySelectorAll('main input[type="checkbox"]')].filter(
+					(b) => b.getBoundingClientRect().width > 0
+				);
+				boxes.forEach((box, i) => i % 2 === 0 && box.click());
+			});
+			await page.settle();
+			await audit('results, some answers scored');
+		}
 	}
 	return { route, theme: themeName, states, landmarks: [...landmarks] };
 }

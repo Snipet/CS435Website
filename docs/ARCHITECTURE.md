@@ -101,6 +101,11 @@ src/
       review/                 review lists (the midterm's, the final's): list.ts (topics, groups,
                               chips), checklist.ts (line ids, views, tallies), ReviewList.svelte (the
                               page of a list, with its checklist)
+      exam/                   the practice exam (§5.5): types.ts (a question), format.ts (marks in
+                              its text), match.ts (a typed answer against a key), rng.ts + draw.ts
+                              (an exam drawn from a bank by a seed), grade.ts, attempt.ts (an exam
+                              under way, as stored), validate.ts (what a bank must satisfy), and the
+                              components of the page (ExamSetup, ExamRunner, ExamResults, …)
     tools/
       types.ts                ToolMeta
       registry.ts             glob-imports catalog/*.ts
@@ -116,6 +121,8 @@ src/
     midterm/+page.svelte      midterm review list; topics.ts holds the list and its links,
                               checklist.ts its checklist (the shared one on this list)
     final/+page.svelte        final review list; topics.ts holds the list, its links and its checklist
+    practice-exam/+page.svelte  practice final (§5.5); topics.ts holds its topics and its copy,
+                              bank/<topic>.ts the questions, bank/<topic>.spec.ts their checks
     <slug>/+page.svelte       one route per tool
     <slug>/page.spec.ts       the page rendered on the server, opened on a link (linked-page.ts)
     linked-page.ts            for those specs: loads a state into a page as a link does, and
@@ -292,9 +299,9 @@ needed) `src/lib/tools/<slug>/` for tool-specific components, presets and
 logic. Tools never edit each other's folders. Anything two tools need goes into
 `theory/` or `components/`.
 
-`notation/`, `midterm/` and `final/` are reference pages, not tools: no
-catalog entry, no `ToolPage`, no `syncToHash` state (their URL hash is an
-in-page anchor). The
+`notation/`, `midterm/`, `final/` and `practice-exam/` are reference pages,
+not tools: no catalog entry, no `ToolPage`, no `syncToHash` state (their URL
+hash is an in-page anchor; the practice exam has none). The
 notation page ends each section of "LL(1) and bottom-up parsing" with a link
 that opens the section's example in the tool that runs it (`sectionTools` in
 `notation/parsing-notation.ts`, built with `toolLink` from `LinkStates` shapes
@@ -3639,6 +3646,130 @@ $effect(() => task.run(request));
   is the only content while a result is computed ("Comparing…") is an
   `<Updating standalone />`, which screen readers read as a status.
 
+### 5.5 Practice exam (`$lib/components/exam/`, `routes/practice-exam/`)
+
+The page draws an exam from a bank of questions, shows it on pages, and after
+it is submitted scores it against the key. The engine is pure TS with specs
+(`types`, `format`, `match`, `rng`, `draw`, `grade`, `attempt`, `validate`);
+it knows nothing of this site's topics, which the route passes in.
+
+**Questions** (`types.ts`). A `Question` is one of four kinds:
+
+| Kind     | Shown as              | Key                                                        |
+| -------- | --------------------- | ---------------------------------------------------------- |
+| `select` | Select all that apply | 4–10 `options`, each `{ text, correct, why }`, ≥ 1 correct |
+| `choice` | Multiple choice       | 3–6 options, exactly one correct                           |
+| `fill`   | Fill in the blank     | 1–8 `blanks`, each `{ answer, accept?, match?, label? }`   |
+| `open`   | Written answer        | a model `answer` and a `rubric` of 2–6 points              |
+
+Every question has an `id` (`<topic>-<words>`), a `topic`, a `prompt`, an
+optional `code` block, a `cite` (the slide its key rests on) and an
+`explanation`; `group` ties questions of which an exam takes at most one, and
+`tool` names the tool that works such a problem. Text carries three marks
+(`format.ts`): `` `code` ``, `**strong**` and `[[n]]`, the place of blank _n_
+in a prompt or a code block (a blank without a mark is listed under the prompt
+with its `label`). A code block stands before the first paragraph of the
+prompt that holds a blank (`aroundCode`), otherwise after the prompt.
+`pointsOf` gives a question its own `points` or its kind's (choice 2, fill 2
+a blank up to 6, select and open 4).
+
+**The bank** (`routes/practice-exam/bank/`). One file per topic of
+`topics.ts`, in the order of the final review list, each exporting
+`questions: Question[]` as plain data with a type import only. A file's spec
+runs `fileProblems` (`bank/check.ts`): the rules of `validate.ts` (ids,
+lengths, option counts, exactly one correct choice, blank marks that match the
+blanks, a key its own blank accepts, citations in the deck catalog, a tool in
+the registry, no wording the site's copy never uses, no person, place or course
+named), the file's topic and id prefix, and a cited deck among the topic's
+decks. Where a key is something an engine of `theory/` computes (FIRST and
+FOLLOW sets, a parse table, an LR automaton, a liveness or constant
+propagation result, a coloring, a stack machine run), the spec computes it and
+compares, so a key cannot drift from the tools. `bank.spec.ts` checks the bank
+as a whole: its size, its mix of kinds, and that default exams hold every
+topic.
+
+Writing rules for a question: its key follows from the slide it cites and
+from its wording alone, with every assumption stated (the convention, the
+program point, "by the rules of the slides"); a word the key turns on is
+marked `**strong**`; options are each true or false on their own, never refer
+to each other or to their position (they are shuffled), and each has a `why`;
+a blank has one short answer, with other spellings in `accept`; notation is
+the decks' (§3). Select-all is the main kind, multiple choice the rare one.
+
+**Drawing** (`draw.ts`). `drawExam(bank, topics, settings, seed, seen)` is a
+pure function of its arguments (`rng.ts` is a seeded generator): the same seed
+and settings give the same exam. `ExamSettings` holds `count` (5–40, default
+18), `pages` (1–8, default 5), `order` (`random` or `topics`),
+`shuffleOptions`, `topics` (none chosen means all), `minutes` (0 for no
+limit, default 120), `preferUnseen` and the select-all `scheme`. Questions
+are shared out over the chosen topics by their `weight` and over the kinds by
+`KIND_SHARE` (largest remainders, `quotas`, capped by what the bank holds,
+where a `group` counts once: `drawable`); the seed decides which of two topics
+of equal weight gets a share left over between them. Each pick takes a
+question drawn fewer times before (`seen`, when `preferUnseen`), then one that
+fills a topic and a kind still under quota, a rarer kind before a commoner
+one, one per `group`. `pageSizes` spreads the
+questions over the pages (18 on 5 pages: 4, 4, 4, 3, 3). `redraw` gives the
+same questions in a new order.
+
+**Scoring** (`grade.ts`). `grade(question, answer, scheme, self)` gives a
+`Mark`: points, points earned (`null` for a written answer not scored yet),
+an outcome and which parts were right. Select-all schemes carry the names
+quiz software gives them: `right-minus-wrong` (the default: options marked
+rightly minus options marked wrongly, over the number of options, not below
+zero), `correct-answers` (the share of options marked rightly) and
+`all-or-nothing`; a select-all question with nothing selected earns nothing.
+A blank earns its share when `matches` accepts what was typed (`match.ts`:
+`text` ignores case, spacing, hyphens and a leading article, but keeps a
+minus or slash next to a digit (`-2` is not `2`) and the case of a lone letter
+(`b` is not `B`); `number` reads decimals, fractions and hex and drops a unit;
+`set` and `sequence` split lists and compare items as `code` does, again
+ignoring case except in a lone letter; `code` ignores spacing only; `->`, `epsilon`, `<=`, `bottom`, `top` and
+subscript digits read as the decks' symbols). The results let the writer
+count a typed answer the key did not accept, and score a written answer by
+ticking the rubric points it makes (`SelfMark`); the page never scores free
+text itself. The "To score" view lists the questions that were unscored when
+it was opened, so a question stays in view while its points are ticked.
+
+**An attempt** (`attempt.ts`) is the exam, the answers, the flags, the page,
+and the start and submit times. The page keeps four values in `localStorage`
+through `$lib/checklist.ts` (guarded as the review lists' are): the attempt,
+the settings, how often each question was drawn, and the last 20 results.
+`parseAttempt` and its siblings take stored text apart field by field and
+drop what does not fit the bank as it is now (a question that has left the
+bank ends a stored attempt). The prerendered page is the setup form with the
+default settings; stored values come in after mount.
+
+**Components.** `ExamSetup` (settings, the plan in words, a stored exam to
+resume, earlier results), `ExamRunner` (a page of `QuestionCard`s; a bar that
+stays in view with the page, the count answered and the clock; a navigator
+with one button per question, marked answered, partly answered or flagged,
+beside the page from 1000 px up and opened from the bar's "Questions" button
+below that; previous and next page; submitting behind a panel that lists what
+is not answered), `ExamResults` (the score, points by topic, each question as a
+`QuestionReview`: every option with whether it is a correct answer, whether
+it was selected, and why; typed answers beside the key; the model answer and
+its rubric; the explanation, the citation as a `CitationTag`, and links to
+the topic on the final review list and to the tool). Contracts:
+
+- Moving between setup, exam and results, and between pages, moves focus to
+  the heading of what is now shown. Every question has a heading
+  (`#question-n`), so the navigator's buttons and the results' links are jumps
+  a screen reader announces.
+- The navigator's buttons are one tab stop (a toolbar with a roving
+  `tabindex`: the arrow keys, Home and End move between them), so Tab goes
+  from the bar to the questions without passing every number. Escape closes
+  the panel that asks before submitting or ending, and focus returns to the
+  button that opened it.
+- The clock is a `role="timer"`; a polite status says when 10 minutes and 1
+  minute are left and when time is up. Time running out never submits or
+  locks the exam: a note says so and the exam stays open.
+- Nothing about the key is in the DOM before the exam is submitted.
+- The page says that its questions and keys were written by an AI model and
+  not checked by anyone who teaches the course, above the settings and again
+  above the key; the links to the page (home, final review list) say
+  "AI-written". `page.spec.ts` checks all three.
+
 ## 6. Quality bar
 
 - `npm run lint`, `npm run check`, `npm test`, `npm run build` all pass.
@@ -3654,8 +3785,9 @@ $effect(() => task.run(request));
   `--active-text` and `--dead-text` (`toneStyle` sets `--tone-text` for text in
   a tone). Dim text with a quieter token, not with `opacity`. With a build in
   `vite preview` on port 5193, `node scripts/contrast-audit.mjs` measures every
-  text node of every page, in every tab, preset and step, in both themes, and
-  fails on a complementary landmark inside another landmark.
+  text node of every page, in every tab, preset and step (the practice exam
+  through an exam and its results), in both themes, and fails on a
+  complementary landmark inside another landmark.
 - Landmarks: no `<aside>` (`tools/landmarks.spec.ts`). A note beside a tool's
   input is a named group (`<div role="group" aria-label>`); a side table of
   contents is a plain `<div>` around its `<nav>`.

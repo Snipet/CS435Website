@@ -325,6 +325,8 @@
 					/>
 				</div>
 				<div class="side">
+					<!-- A table that scrolls sideways is reached by keyboard to do so. -->
+					<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 					<div class="values-scroll" role="region" aria-label="Table of values" tabindex="0">
 						<table class="values">
 							<caption class="visually-hidden">

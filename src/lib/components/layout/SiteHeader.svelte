@@ -29,7 +29,11 @@
 
 		<nav aria-label="Primary">
 			{#each navLinks as link (link.href)}
-				<a href={resolve(link.href)} aria-current={current(link.href)}>{link.label}</a>
+				<a
+					class={{ home: link.href === '/' }}
+					href={resolve(link.href)}
+					aria-current={current(link.href)}>{link.label}</a
+				>
 			{/each}
 		</nav>
 
@@ -110,18 +114,15 @@
 		color: var(--text);
 		background: var(--surface-2);
 	}
-	@media (max-width: 560px) {
+	/* The links fit beside the brand without scrolling, down to phones. */
+	@media (max-width: 760px) {
 		.sub {
 			display: none;
 		}
+	}
+	@media (max-width: 600px) {
 		.inner {
 			gap: var(--space-3);
-		}
-	}
-	/* Phones: the four links fit beside the brand without scrolling. */
-	@media (max-width: 420px) {
-		.inner {
-			gap: var(--space-2);
 		}
 		nav {
 			gap: 2px;
@@ -131,9 +132,23 @@
 			font-size: 0.8125rem;
 		}
 	}
-	@media (max-width: 374px) {
-		.mark {
+	/*
+	 * Phones: the link to the home page gives way, since the brand is that link
+	 * too, and so does the mark.
+	 */
+	@media (max-width: 480px) {
+		.inner {
+			gap: var(--space-2);
+		}
+		.mark,
+		nav a.home {
 			display: none;
+		}
+		nav {
+			gap: 1px;
+		}
+		nav a {
+			padding: 6px 4px;
 		}
 	}
 </style>
