@@ -306,14 +306,27 @@ describe('codegen: keys the engines compute', () => {
 
 	it('codegen-x86-accumulator-run: 6 + (10 + 4) in x86-64', () => {
 		const q = select('codegen-x86-accumulator-run');
-		const run = compiled('6 + (10 + 4)').runs.x86;
+		const { nodes, runs } = compiled('6 + (10 + 4)');
+		const run = runs.x86;
 		const code = codeOf(run);
 		expect(listing(q.code).map((line) => line.replace(/\s+/g, ' '))).toEqual(code);
+		const rows = run.trace.rows;
 		// Row k - 1 is the machine after instruction k; %rsp is S - 8 × (values on the stack).
-		const after = (k: number) => run.trace.rows[k - 1];
+		const after = (k: number) => rows[k - 1];
 		const rsp = (k: number) => -8 * after(k).stack.length;
 		const registers = new Set(code.flatMap((text) => text.match(/%\w+/g) ?? []));
-		const saved = run.code.lines.flatMap((line, k) => (line.role === 'push' ? [k + 1] : []));
+		// Each +: its first operand is pushed right before the code of the second, and stays there.
+		const savedMeanwhile = nodes.every((node) => {
+			if (node.kind !== 'binary') return true;
+			const { start, end } = run.code.ranges[node.right.id];
+			const saved = rows[start - 1].stack;
+			return (
+				saved[0] === run.checks[node.left.id].value &&
+				rows
+					.slice(start, end)
+					.every((row) => row.stack.slice(-saved.length).join() === saved.join())
+			);
+		});
 		expect(keyOf(q)).toEqual([
 			after(6).acc === 14n,
 			rsp(6) === -8,
@@ -321,7 +334,7 @@ describe('codegen: keys the engines compute', () => {
 			after(9).acc === 20n && rsp(9) === 0,
 			after(7).reads > 0,
 			-8 * run.trace.totals.maxDepth === -24,
-			[...registers].sort().join() === '%rax,%rsp' && saved.length === 2
+			[...registers].sort().join() === '%rax,%rsp' && savedMeanwhile
 		]);
 		expect([rsp(6), -8 * run.trace.totals.maxDepth]).toEqual([-16, -16]);
 	});

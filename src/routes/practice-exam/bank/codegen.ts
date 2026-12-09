@@ -82,7 +82,8 @@ export const questions: Question[] = [
 		],
 		cite: { deck: '18', slide: [42, 46] },
 		explanation:
-			'Each instruction of the stack machine takes its operands from the top of the stack, removes them, computes the operation and pushes the result. `add` pops two elements, adds them and puts the result back, so the stack shrinks by one and nothing under the operands changes. The locations of the operands and of the result are implicit, and the machine has no registers.'
+			'Each instruction of the stack machine takes its operands from the top of the stack, removes them, computes the operation and pushes the result. `add` pops two elements, adds them and puts the result back, so the stack shrinks by one and nothing under the operands changes. The locations of the operands and of the result are implicit, and the machine has no registers.',
+		group: 'codegen-stack-add'
 	},
 	{
 		id: 'codegen-stack-two-programs',
@@ -132,6 +133,7 @@ export const questions: Question[] = [
 		cite: { deck: '18', slide: 44 },
 		explanation:
 			'P: `3`, `7, 3`, `5, 7, 3`, then `12, 3`, then `15` (each above `<init>`). Q: `7`, `5, 7`, `12`, `3, 12`, `15`. Both leave `15, <init>`, P with at most three values above `<init>` and Q with at most two.',
+		group: 'codegen-stack-add',
 		tool: 'stack-machine'
 	},
 	{
@@ -636,6 +638,7 @@ export const questions: Question[] = [
 		cite: { deck: '19', slide: 12 },
 		explanation:
 			'`igen(e1 + e2, t)` takes two new temporaries, translates `e1` into the first and `e2` into the second by recursive calls, and then emits `t := t1 + t2`: a postorder traversal in which the caller says where the result goes. Literals and variable references end the recursion with a single emit.',
+		group: 'codegen-igen-expression-rules',
 		tool: 'igen'
 	},
 	{
@@ -772,7 +775,8 @@ export const questions: Question[] = [
 		],
 		cite: { deck: '19', slide: [16, 17] },
 		explanation:
-			'`t3` = 5 * 8 = 40, and the effective address is `t4` = 2000 + 40 = 2040; `t := *t4` reads memory there. `igen_addr` ends with `t := t1 + t3` (address only), so its `t` holds 2040. With S = 4 and index 12 the address is 2000 + 12 * 4 = 2048.'
+			'`t3` = 5 * 8 = 40, and the effective address is `t4` = 2000 + 40 = 2040; `t := *t4` reads memory there. `igen_addr` ends with `t := t1 + t3` (address only), so its `t` holds 2040. With S = 4 and index 12 the address is 2000 + 12 * 4 = 2048.',
+		group: 'codegen-lvalue-rvalue'
 	},
 	{
 		id: 'codegen-if-code-run',

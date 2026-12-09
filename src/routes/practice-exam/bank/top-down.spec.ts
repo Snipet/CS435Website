@@ -138,6 +138,8 @@ describe('top-down: keys the engines compute', () => {
 		const q = question('top-down-rewrite-same-strings', 'select');
 		const original = grammar(rulesOf(q.prompt)[0]);
 		for (const o of q.options) {
+			// A repetition `{ a }` is read as the right-recursive X’ → a X’ | ε, which adds no left
+			// recursion. The strings are compared up to 8 tokens.
 			const g = ebnf(rulesOf(o.text).join('\n'));
 			const { onlyA, onlyB, checkedUpTo } = compareGrammars(original, g, { maxLength: 8 });
 			expect(checkedUpTo, o.text).toBe(8);
