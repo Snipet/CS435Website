@@ -352,12 +352,12 @@ export const questions: Question[] = [
 		prompt:
 			'The slides note that it is very important that the evaluation of a subexpression preserves the stack. Explain what would go wrong in the code for `3 + (7 + 5)` on the stack machine with accumulator if the code of the subexpression `7 + 5` left the stack different from how it found it.',
 		answer:
-			'For `e₁ + e₂` the scheme evaluates e₁, pushes the accumulator, evaluates e₂ and then runs `acc ← acc + tos` and `pop`: the add takes its first operand from the top of the stack. The stack before the code of `7 + 5` is `3, <init>`, and because that code preserves the stack it is `3, <init>` again afterwards, with 12 in the accumulator. If the code of `7 + 5` left an extra value on the stack or removed one too many, the top of the stack at the outer add would not be the saved 3: the sum would be wrong, and the last `pop` would not bring the stack back to `<init>`.',
+			'For `e₁ + e₂` the scheme evaluates e₁, pushes the accumulator, evaluates e₂ and then runs `acc ← acc + tos` and `pop`: the add takes its first operand from the top of the stack. The stack before the code of `7 + 5` is `3, <init>`, and because that code preserves the stack it is `3, <init>` again afterwards, with 12 in the accumulator. If the code of `7 + 5` left the stack different, for example with an extra value pushed, one value too many popped or the top value replaced, the outer `acc ← acc + tos` would not find the saved 3 on top of the stack and the sum would be wrong; if the depth of the stack changed, the last `pop` would also not bring the stack back to `<init>`.',
 		rubric: [
 			'The outer `acc ← acc + tos` takes its first operand, the saved 3, from the top of the stack.',
 			'The code of `7 + 5` runs between the push of 3 and the outer add.',
 			'The stack is `3, <init>` before the code of `7 + 5` and has to be `3, <init>` after it.',
-			'With a different stack the outer add would read a value other than 3, and the last `pop` would not restore `<init>`.'
+			'With a different stack the value on top at the outer add need not be the saved 3, so the outer add can produce a wrong sum.'
 		],
 		cite: { deck: '18', slide: 53 },
 		explanation:
@@ -679,7 +679,6 @@ export const questions: Question[] = [
 		answer:
 			'`igen(e, t)` computes the value of e into t: it treats e as an r-value, a computational value. The `a[i]` on the left of `:=` is an l-value: it denotes a storage location, the place to store to. `igen` on it would load the old value of the element, which says nothing about where to store. The slides therefore add `igen_addr(e, t)`, which computes the memory address denoted by the l-value e into t; for `a[i]` that is the base address plus the index times S, with no load. The assignment rule calls `igen(e2, t_val)` for the right side and `igen_addr(e1, t_addr)` for the left side, and emits the store `*t_addr := t_val`.',
 		rubric: [
-			'An r-value denotes a computational value; an l-value denotes a storage location.',
 			'`igen(e, t)` computes a value into t, so on the left `a[i]` it would give the old value of the element, not the place to store to.',
 			'`igen_addr(e, t)` computes the memory address denoted by the l-value e into t.',
 			'The assignment rule translates the right side with `igen` and the left side with `igen_addr`, and emits `*t_addr := t_val`.'
