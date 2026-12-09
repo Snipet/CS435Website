@@ -259,12 +259,14 @@ describe('bottom-up: keys the engines compute', () => {
 		expect(table.conflicts).toEqual([]);
 		const parse = lrParse(table, tokensOf(g, input));
 		expect(parse.outcome).toBe('accept');
+		// Configurations as the slides write them: `id = E I + id ;$`, and `id = E ; I $` at the end.
 		const reached = new Set(
-			shiftReduceRows(parse).map((r) => printConfiguration(r.stack, r.input, { compact: false }))
+			shiftReduceRows(parse).map((r) => printConfiguration(r.stack, r.input))
 		);
-		// The options write every symbol spaced, and `$` right after the input, as the slides do.
-		const spaced = (text: string): string => unmarked(text).replace(/(\S)\$$/, '$1 $');
-		expect(keyOf(q)).toEqual(q.options.map((o) => reached.has(spaced(o.text))));
+		expect(keyOf(q)).toEqual(q.options.map((o) => reached.has(unmarked(o.text))));
+		// The explanation names the configuration the parse accepts in.
+		expect(reached.has(`${g.start} I $`)).toBe(true);
+		expect(q.explanation).toContain(`accept at \`${g.start} I $\``);
 	});
 
 	it('a table and the stack of the LR parsing algorithm run with it', () => {
