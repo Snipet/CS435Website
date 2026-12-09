@@ -3737,9 +3737,10 @@ default settings; stored values come in after mount.
 **Components.** `ExamSetup` (settings, the plan in words, a stored exam to
 resume, earlier results), `ExamRunner` (a page of `QuestionCard`s; a bar that
 stays in view with the page, the count answered and the clock; a navigator
-with one button per question, marked answered, partly answered or flagged;
-previous and next page; submitting behind a panel that lists what is not
-answered), `ExamResults` (the score, points by topic, each question as a
+with one button per question, marked answered, partly answered or flagged,
+beside the page from 1000 px up and opened from the bar's "Questions" button
+below that; previous and next page; submitting behind a panel that lists what
+is not answered), `ExamResults` (the score, points by topic, each question as a
 `QuestionReview`: every option with whether it is a correct answer, whether
 it was selected, and why; typed answers beside the key; the model answer and
 its rubric; the explanation, the citation as a `CitationTag`, and links to
@@ -3749,6 +3750,11 @@ the topic on the final review list and to the tool). Contracts:
   the heading of what is now shown. Every question has a heading
   (`#question-n`), so the navigator's buttons and the results' links are jumps
   a screen reader announces.
+- The navigator's buttons are one tab stop (a toolbar with a roving
+  `tabindex`: the arrow keys, Home and End move between them), so Tab goes
+  from the bar to the questions without passing every number. Escape closes
+  the panel that asks before submitting or ending, and focus returns to the
+  button that opened it.
 - The clock is a `role="timer"`; a polite status says when 10 minutes and 1
   minute are left and when time is up. Time running out never submits or
   locks the exam: a note says so and the exam stays open.
