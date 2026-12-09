@@ -318,7 +318,7 @@ export const questions: Question[] = [
 		kind: 'fill',
 		topic: 'runtime',
 		prompt:
-			'This program is run from `main`; the operands of `+` are evaluated from left to right. Its activation tree has [[1]] nodes, counting the root `Main`, and [[2]] of them are leaves. The largest number of activation records on the stack at one time, counting the one of `Main`, is [[3]]. If `main` called `t(4)` instead of `t(3)`, the tree would have [[4]] nodes.',
+			'This program is run from `main`; the operands of `+` are evaluated from left to right.\n\nIts activation tree has [[1]] nodes, counting the root `Main`, and [[2]] of them are leaves. The largest number of activation records on the stack at one time, counting the one of `Main`, is [[3]]. If `main` called `t(4)` instead of `t(3)`, the tree would have [[4]] nodes.',
 		code: BRANCHING,
 		blanks: [
 			{ label: 'Nodes of the tree', answer: '6', match: 'number' },
@@ -459,7 +459,7 @@ export const questions: Question[] = [
 		kind: 'fill',
 		topic: 'runtime',
 		prompt:
-			'Example 2 of the slides, shown below, is run from `main`; `(*)` and `(**)` mark return addresses. Consider the state right after the call to the second invocation of `f` returns. The result field in the activation record of that invocation holds [[1]] (a number). Execution resumes at the return address [[2]] (write the marker), in the activation of `f` whose argument is [[3]]. By then, [[4]] of the activations of `f` have returned.',
+			'Example 2 of the slides, shown below, is run from `main`; `(*)` and `(**)` mark return addresses. Consider the state right after the call to the second invocation of `f` returns.\n\nThe result field in the activation record of that invocation holds [[1]] (a number). Execution resumes at the return address [[2]] (write the marker), in the activation of `f` whose argument is [[3]]. By then, [[4]] of the activations of `f` have returned.',
 		code: EXAMPLE_2,
 		blanks: [
 			{ label: 'Value in the result field', answer: '1', match: 'number' },
@@ -478,7 +478,7 @@ export const questions: Question[] = [
 		kind: 'fill',
 		topic: 'runtime',
 		prompt:
-			'This program is run from `main`. `(*)`, `(**)` and `(***)` mark the return addresses of its three calls. Every activation record except the one of `Main` holds an argument, a control link, a result and a return address, used as in Example 2 of the slides. Consider the moment `h` begins to execute. Counting the one of `Main`, the stack holds [[1]] activation records. The record pushed most recently holds the argument [[2]] and the return address [[3]] (write the marker). The record pushed just before it holds the argument [[4]] and the return address [[5]].',
+			'This program is run from `main`. `(*)`, `(**)` and `(***)` mark the return addresses of its three calls. Every activation record except the one of `Main` holds an argument, a control link, a result and a return address, used as in Example 2 of the slides. Consider the moment `h` begins to execute.\n\nCounting the one of `Main`, the stack holds [[1]] activation records. The record pushed most recently holds the argument [[2]] and the return address [[3]] (write the marker). The record pushed just before it holds the argument [[4]] and the return address [[5]].',
 		code: THREE_CALLS,
 		blanks: [
 			{ label: 'Activation records on the stack', answer: '4', match: 'number' },
