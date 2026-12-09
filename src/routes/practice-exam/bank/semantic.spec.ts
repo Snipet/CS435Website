@@ -354,6 +354,25 @@ void run () { q = 1; foo (1, 2); }
 		}).toEqual(answersOf(q));
 	});
 
+	it('semantic-function-name-outermost: the use of f in g is found in the outermost table', () => {
+		// A written question: no key to compute. These are the facts its rubric argues from.
+		const q = question('semantic-function-name-outermost', 'open');
+		const steps = analyzed(codeOf(q)).resolution.steps;
+		const exitF = steps.find(
+			(s): s is ExitStep => s.kind === 'exit' && s.scope.kind === 'function' && s.scope.name === 'f'
+		);
+		// The table of f's parameters and body goes on exit from that scope, before g.
+		expect(exitF?.removed.map((e) => e.name).sort()).toEqual(['a', 'b', 'x']);
+		const use = steps.find((s) => s.kind === 'use' && s.use.name === 'f');
+		if (use?.kind !== 'use') throw new Error('no use of f');
+		expect(steps.indexOf(use)).toBeGreaterThan(steps.indexOf(exitF as ExitStep));
+		// The last table (g's scope) first, then the outermost one, where f is.
+		expect(use.probes).toHaveLength(2);
+		expect(use.found?.level).toBe(0);
+		expect(use.table.list[0].map((e) => e.name)).toContain('f');
+		expect(use.table.list.flat().map((e) => e.name)).not.toContain('a');
+	});
+
 	it('semantic-method2-lists: the lists after the declarations in the inner loop', () => {
 		const q = question('semantic-method2-lists', 'fill');
 		const a = analyzed(codeOf(q));

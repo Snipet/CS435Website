@@ -683,9 +683,9 @@ export const questions: Question[] = [
 			'`igen_addr(e, t)` computes the memory address denoted by the l-value e into t.',
 			'The assignment rule translates the right side with `igen` and the left side with `igen_addr`, and emits `*t_addr := t_val`.'
 		],
-		cite: { deck: '19', slide: [14, 15] },
+		cite: { deck: '19', slide: [14, 17] },
 		explanation:
-			'The slides separate r-values (computational values) from l-values (storage locations) and introduce dual compilation functions: `igen(e, t)` for the value of e and `igen_addr(e, t)` for the memory address an l-value denotes. The assignment rule computes `t_val` with `igen`, `t_addr` with `igen_addr`, and emits `*t_addr := t_val`.',
+			"The slides separate r-values (computational values) from l-values (storage locations) and introduce dual compilation functions: `igen(e, t)` for the value of e and `igen_addr(e, t)` for the memory address an l-value denotes. For `a[i]`, the array read rule of `igen` ends with the load `t := *t4`, which gives the element's current value, while the array write destination rule of `igen_addr` ends with `t := t1 + t3`, the address only. The assignment rule computes `t_val` with `igen`, `t_addr` with `igen_addr`, and emits `*t_addr := t_val`.",
 		group: 'codegen-lvalue-rvalue'
 	},
 	{

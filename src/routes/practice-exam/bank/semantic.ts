@@ -44,9 +44,9 @@ export const questions: Question[] = [
 				why: 'The statement is well formed; that it is valid only within a loop or switch body is a contextual constraint checked by the semantic analyzer.'
 			}
 		],
-		cite: { deck: '17', slide: [3, 5] },
+		cite: { deck: '17', slide: [3, 40] },
 		explanation:
-			'Lexical analysis detects illegal tokens (`int main# 3.14.15`) and parsing detects ill-formed parse trees (`int x 3 ;`, `int main { ; }`). The typical semantic errors are multiple declarations, undeclared variables, type mismatches and wrong arguments; a `break` outside a loop or switch body breaks one of the contextual constraints of type checking.'
+			'Lexical analysis detects illegal tokens (`int main# 3.14.15`) and parsing detects ill-formed parse trees (`int x 3 ;`, `int main { ; }`). The typical semantic errors are multiple declarations, undeclared variables, type mismatches and wrong arguments; and among the contextual constraints of type checking, control transfer statements such as `break` are valid only within loop or switch bodies.'
 	},
 	{
 		id: 'semantic-two-phase-work',
@@ -137,16 +137,15 @@ export const questions: Question[] = [
 		prompt:
 			'The slides state that once phase 1 is done, the symbol table itself is no longer needed. Explain why phase 2 can determine the type of every expression and find the type errors without it.',
 		answer:
-			'The symbol table is only needed to answer two questions: given a declaration of a name, is the name already declared in the current scope, and given a use of a name, to which declaration does it correspond. Phase 1 processes all declarations and all uses, so it asks both questions for the whole program, and it records the answer to the second in the AST by linking each "var" or "call" node to its decl node. Phase 2 reads the type of a name through that link and never looks a name up again.',
+			'Phase 1 processes every use in the program: it looks the name up in the symbol table to find the declaration to which the use corresponds, and it records the answer in the AST by linking the use node, a "var" or "call" node, to the decl node. The decl node holds the type of the declared name, which is what phase 2 needs to type the use and to check it. Phase 2 follows the link from each use to its decl node, so it never looks a name up, and looking names up is all the symbol table is needed for.',
 		rubric: [
-			'The symbol table answers two questions only: is a name being declared already declared in the current scope, and to which declaration does a use correspond.',
-			'Phase 1 processes all declarations and all uses, so both questions have been answered for the whole program.',
-			'Phase 1 links each use node of the AST (a "var" or "call" node) to the corresponding decl node.',
-			'Phase 2 takes the type of a name from the decl node its use points to, with no lookup by name.'
+			'Phase 1 processes every use in the program and links its use node (a "var" or "call" node) to the decl node of the declaration to which it corresponds.',
+			'The decl node holds the type of the declared name, which is what phase 2 needs to type a use and to check it.',
+			'Phase 2 reaches the declaration of every name through that link, so it never has to look a name up in the symbol table.'
 		],
-		cite: { deck: '17', slide: [21, 22] },
+		cite: { deck: '17', slide: [7, 22] },
 		explanation:
-			'The symbol table is used to answer two questions, about a declaration and about a use. Once all declarations have been processed and every "var" or "call" node is linked with its decl node, phase 2 works from the decl links alone.'
+			'The symbol table is only needed to answer two questions, about a declaration and about a use. Once all declarations have been processed and every "var" or "call" node is linked with its decl node, phase 2 uses the decl links to determine the type of each expression and to find type errors.'
 	},
 	{
 		id: 'semantic-decl-use-classes',
@@ -159,21 +158,12 @@ export const questions: Question[] = [
 			{
 				label: 'Declaration node types',
 				answer: 'VarDecl, FunDecl, ParamDecl',
-				accept: [
-					'VarDecl, FuncDecl, ParamDecl',
-					'VarDecl, FunctionDecl, ParamDecl',
-					'VarDecl, FunDecl, ParameterDecl',
-					'VarDecl, FuncDecl, ParameterDecl',
-					'VarDecl, FunctionDecl, ParameterDecl',
-					'VariableDecl, FunctionDecl, ParameterDecl'
-				],
 				match: 'set',
 				wide: true
 			},
 			{
 				label: 'Use node types',
 				answer: 'VarExpr, CallExpr',
-				accept: ['VariableExpr, CallExpr'],
 				match: 'set',
 				wide: true
 			}
@@ -372,6 +362,7 @@ again:
 		id: 'semantic-cminus-redeclarations',
 		kind: 'select',
 		topic: 'semantic',
+		group: 'semantic-function-name-table',
 		prompt:
 			'Assume the rules the slides assume for C-: a name may not be declared more than once in the same scope, even for different kinds of names; the same name may be declared in nested scopes; a function’s parameters and the local variables declared at the beginning of its body share one scope; and a function’s name belongs to the scope around the function. The body of a while loop is a scope of its own. Select every declaration that is reported as **multiply declared**.',
 		code: ` 1  int total;
@@ -474,6 +465,7 @@ again:
 		id: 'semantic-nest-levels-program',
 		kind: 'fill',
 		topic: 'semantic',
+		group: 'semantic-function-name-table',
 		prompt:
 			'The slides’ semantic analyzer processes the program below under the scope rules assumed for C-: a function’s parameters and the local variables at the beginning of its body share one scope, and the body of a while loop is a scope of its own. Nesting levels are numbered as in the slides’ symbol-table examples, with the outermost scope at level 0. Give the nesting level (a number) stored in the symbol-table entry of each of these declarations.',
 		code: `int limit;
@@ -762,17 +754,17 @@ void f (int y) {
 }
 void g () { f (); }`,
 		answer:
-			'The table that holds `a`, `b` and `x` belongs to the scope of the parameters and body of `f`; it is removed from the list when that scope is exited, before `g` is processed. The use of `f` in `g` is looked up in the last table, which is the table of the scope of `g`, and then in each prior table, that is, in the tables of the scopes that enclose `g`. The outermost scope is the only one, so `f` has to be in its table to be found. Had `f` been entered with `a`, `b` and `x`, the legal call would be reported as a use of an undeclared name.',
+			'The table that holds `a`, `b` and `x` belongs to the scope of the parameters and body of `f`; it is removed from the list when that scope is exited, before `g` is processed. The use of `f` in `g` is looked up in the last table, which is the table of the scope of `g`, and then in each prior table, that is, in the tables of the scopes that enclose `g`. The outermost scope is the only scope that encloses `g`, so `f` has to be in its table to be found. Had `f` been entered with `a`, `b` and `x`, the lookup of `f` in `g` would find no declaration, and the use of `f` would be reported as a use of an undeclared name.',
 		rubric: [
 			'The table with the parameters and local variables of `f` is removed from the list on exit from the scope of `f`, before `g` is processed.',
 			'A use is looked up in the table of the current scope and then in the tables of the enclosing scopes only.',
 			'The outermost scope encloses `g`, so `f` is found in its table when the call in `g` is processed.',
-			'If `f` were in the table of its own parameters, the legal call in `g` would get an "undeclared" error.'
+			'If `f` were in the table of its own parameters, the use of `f` in `g` would get an "undeclared" error.'
 		],
-		cite: { deck: '17', slide: 29 },
+		cite: { deck: '17', slide: [25, 29] },
 		tool: 'symbol-table',
 		explanation:
-			'Function names belong in the hash table for the outermost scope, not in the same table as the function’s variables. `f` is not in the same scope as `a`, `b` and `x`, so that when the use of `f` in `g` is processed, `f` is found in an enclosing scope’s table.'
+			'The list holds one hash table for each currently visible scope: on scope exit the last table is removed, and a use is looked up in the last table and then in each prior table, with an "undeclared variable" error if no table has it. Function names therefore belong in the hash table for the outermost scope, not in the same table as the function’s variables: `f` is not in the same scope as `a`, `b` and `x`, so that when the use of `f` in `g` is processed, `f` is found in an enclosing scope’s table.'
 	},
 	{
 		id: 'semantic-method2-operations',
@@ -914,7 +906,7 @@ void f (int a) {
 		topic: 'semantic',
 		group: 'semantic-method2-levels',
 		prompt:
-			'On scope exit, Method 2 of the slides (the hash table of lists) scans all lists but looks only at the first item on each list, and removes that item if its level number is the current level number. Explain why, in C- as the slides assume it, no item further down a list can be a declaration of the scope that is exited.',
+			'On scope exit, Method 2 of the slides (the hash table of lists) removes an item from a list only if it is the first item on the list and its level number is the current level number; it never looks further down a list. Explain why, in C- as the slides assume it, no item further down a list can be a declaration of the scope that is exited.',
 		answer:
 			'When a declaration is processed, its item is added to the front of the list of its name, so the first item of a list corresponds to the most closely enclosing declaration and the other items correspond to declarations in enclosing scopes, whose level numbers are smaller than the current one. C- allows a name to be declared only once per scope: a second declaration in the current scope finds a first item with the current level number, is reported as multiply declared, and adds no item. So a list has at most one item with the current level number, and that item is the first one; removing it removes everything the exited scope added to the list.',
 		rubric: [
@@ -923,15 +915,16 @@ void f (int a) {
 			'A name can be declared only once per scope (a second declaration at the current level is an error and adds no item), so a list has at most one item with the current level number.',
 			'So a declaration of the exited scope, if the list has one, is the first item, and removing that one item is enough.'
 		],
-		cite: { deck: '17', slide: [32, 36] },
+		cite: { deck: '17', slide: [20, 36] },
 		tool: 'symbol-table',
 		explanation:
-			'The first list item corresponds to the most closely enclosing declaration and the other items to declarations in enclosing scopes, because a legal declaration adds its item to the front of the list. With one declaration of a name per scope, only the first item can have the current level number.'
+			'The first list item corresponds to the most closely enclosing declaration and the other items to declarations in enclosing scopes, because a legal declaration adds its item to the front of the list. C- does not allow multiple declarations of a name in the same scope, and a second declaration whose first list item has the current level number is reported as multiply declared and adds no item; so only the first item can have the current level number.'
 	},
 	{
 		id: 'semantic-constant-time-operations',
 		kind: 'select',
 		topic: 'semantic',
+		group: 'semantic-method1-lookup',
 		prompt:
 			'For each of the two symbol-table implementations (Method 1: the list of hash tables; Method 2: the hash table of lists) the slides give the running time of four operations. Select every operation whose time the slides give as O(1): as O(1), as expected O(1), or as O(1) if memory deallocation is ignored.',
 		options: [

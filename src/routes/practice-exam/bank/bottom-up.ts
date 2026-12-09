@@ -100,19 +100,9 @@ export const questions: Question[] = [
 				why: 'The derivation it traces in reverse is a rightmost one, the R of LR.'
 			},
 			{
-				text: 'It reduces the input string to the start symbol by applying productions in reverse.',
-				correct: true,
-				why: 'Each reduction replaces a right-hand side by its left-hand side, until only the start symbol is left.'
-			},
-			{
 				text: 'The grammar has to be left-factored before such a parser can be built for it.',
 				correct: false,
 				why: 'Left factoring is a requirement of predictive top-down parsing; a bottom-up parser needs none.'
-			},
-			{
-				text: 'The left-recursive grammar `E → E + ( E ) | int` can be parsed without removing the left recursion.',
-				correct: true,
-				why: 'A bottom-up parser needs no removal of left recursion; the slides parse this very grammar bottom-up.'
 			},
 			{
 				text: 'It builds the parse tree from the root down to the leaves.',
@@ -122,7 +112,7 @@ export const questions: Question[] = [
 		],
 		cite: { deck: '13', slide: [2, 4] },
 		explanation:
-			'LR stands for a left-to-right scan of the tokens and a rightmost derivation, built in reverse: the parser reduces the string to the start symbol, and its reductions read backward are a rightmost derivation. Unlike an LL(1) parser it needs neither left factoring nor the removal of left recursion.'
+			'LR stands for a left-to-right scan of the tokens and a rightmost derivation, built in reverse: the parser reduces the string to the start symbol, its first reduction undoes the last step of the derivation, and its reductions read backward are a rightmost derivation. Unlike an LL(1) parser it needs no left factoring, and it builds the tree from the leaves up.'
 	},
 	{
 		id: 'bottom-up-handle-pick',
@@ -306,7 +296,7 @@ export const questions: Question[] = [
 		kind: 'fill',
 		topic: 'bottom-up',
 		prompt:
-			'The table below is the LR(1) parsing table of the grammar written above it (`s4`: shift and go to state 4; `g7`: goto 7; `r S→c`: reduce with `S → c`; blank: error). The LR parsing algorithm of the slides runs on the input `a a c b b` with a stack of pairs `< symbol, state >` that starts as `< dummy, 0 >`.\n\nIts first three actions are shifts. After them the states on the stack are, from the bottom to the top and with the 0 of `< dummy, 0 >` first, [[1]]. The fourth action is `reduce S → c`: it pops [[2]] pair(s) and pushes `< S, [[3]] >`. The first `reduce S → a S b` of the run pops three pairs and pushes `< S, [[4]] >`.',
+			'The table below is the LR(1) parsing table of the grammar written above it (`s4`: shift and go to state 4; `g7`: goto 7; `r S→c`: reduce with `S → c`; blank: error). The LR parsing algorithm of the slides runs on the input `a a c b b` with a stack of pairs `< symbol, state >` that starts as `< dummy, 0 >`.\n\nIts first three actions are shifts. After them the states on the stack are, from the bottom to the top and with the 0 of `< dummy, 0 >` first, [[1]]. The fourth action is `reduce S → c`: it pops [[2]] pair(s) and pushes a pair with the symbol `S` and the state [[3]]. The first `reduce S → a S b` of the run pops three pairs and pushes a pair with the symbol `S` and the state [[4]].',
 		code: NESTED_TABLE,
 		blanks: [
 			{ label: 'States after three shifts', answer: '0 1 4 5', match: 'sequence' },
@@ -321,6 +311,7 @@ export const questions: Question[] = [
 		cite: { deck: '14', slide: 21 },
 		explanation:
 			'action[0, a] = s1, action[1, a] = s4 and action[4, c] = s5, so the states are 0 1 4 5. `reduce S → c` pops |c| = 1 pair, which leaves state 4 on top, and Goto[4, S] = 7. After s9 the states are 0 1 4 7 9; `reduce S → a S b` pops three pairs, which leaves state 1 on top, and Goto[1, S] = 6.',
+		group: 'bottom-up-lr-algorithm',
 		tool: 'lr1'
 	},
 	{
@@ -380,6 +371,7 @@ export const questions: Question[] = [
 		cite: { deck: '14', slide: 19 },
 		explanation:
 			'A state shifts on the terminals that stand right after a dot, has goto entries for the non-terminals right after a dot, and reduces on the lookaheads of its complete items. State 4 has `int` and `E` after dots and no complete item, so row 4 holds s5 under int and g6 under E, and every other entry is blank.',
+		group: 'bottom-up-closure-inner',
 		tool: 'lr1'
 	},
 	{
@@ -592,14 +584,13 @@ export const questions: Question[] = [
 		prompt:
 			'For an item `[X → α • Y β, a]`, Closure adds `[Y → • γ, b]` for every production `Y → γ` and every `b ∈ First(βa)`. Explain why the lookaheads of the added items are taken from First(βa): use what the slides say an item `[X → α • Y β, a]` means, and say for which β the set First(βa) depends on `a`.',
 		answer:
-			'The item says that the parser is trying to find an X followed by an a, has α on top of the stack, and next needs to see a prefix derived from Y β a. To find the Y it has to find the right-hand side γ of one of the productions of Y, which is why the items with the dot in front of γ are added. In this context the string derived from Y is followed by what β a derives, so the terminals that can come right after the Y are those that can begin a string derived from β a: First(βa). First(βa) depends on a only when β is empty or can derive ε, and then a is one of the lookaheads; otherwise First(βa) is First(β), whatever a is.',
+			'The item says that the parser is trying to find an X followed by an a, has α on top of the stack, and next needs to see a prefix derived from Y β a. An added item [Y → • γ, b] says in the same way that the parser is trying to find a Y followed by b. In this context the string derived from Y is followed by what β a derives, so the terminals that can come right after the Y are those that can begin a string derived from β a: First(βa). First(βa) depends on a only when β is empty or can derive ε, and then a is one of the lookaheads; otherwise First(βa) is First(β), whatever a is.',
 		rubric: [
 			'[X → α • Y β, a] means that α is on the stack and that the input to come has to begin with a string derived from Y β, followed by a.',
-			'Finding a Y means finding the right-hand side of a production Y → γ, so items [Y → • γ, …] join the context.',
 			'What follows this Y is the beginning of a string derived from β a, so the lookahead b of a new item ranges over First(βa).',
 			'First(βa) depends on a exactly when β is empty or derives ε (a is then one of the lookaheads); otherwise it is First(β).'
 		],
-		cite: { deck: '15', slide: 10 },
+		cite: { deck: '15', slide: [5, 10] },
 		explanation:
 			'[X → α•Yβ, a] needs a prefix derived from Yβa. The terminal after the Y is therefore the first terminal of a string derived from βa. When β is empty or derives ε, that terminal can be a itself; otherwise it begins a string derived from β, and First(βa) = First(β) does not depend on a.',
 		tool: 'lr1'
@@ -677,6 +668,7 @@ export const questions: Question[] = [
 		cite: { deck: '15', slide: [13, 14] },
 		explanation:
 			'Transition moves the dot and keeps each lookahead: on `)` only E → E + ( E • ), $/+ moves, on `+` only E → E • + ( E ), )/+, and in both cases Closure adds nothing. These are states 7 and 8. State 8 goes on `(` to state 9, which goes on `int` to state 5 and on `E` to state 10; state 10 goes on `)` to state 11 and on `+` back to state 8: 12 states, 0 to 11.',
+		group: 'bottom-up-closure-inner',
 		tool: 'lr1'
 	},
 	{
@@ -686,16 +678,16 @@ export const questions: Question[] = [
 		prompt:
 			'In the LR(1) DFA that the slides build for `E → E + ( E ) | int`, state 1 consists of the items `E → int •, $/+` and state 5 of the items `E → int •, )/+` (each abbreviates two items, one with each lookahead). Explain why the construction makes two states of them, and what the parser does in each of the two states when the next token is `)`.',
 		answer:
-			'A DFA state is a set of LR(1) items, and an LR(1) item is a production with a dot together with a lookahead terminal. Items that differ only in the lookahead are different items, so the two sets are different states. The lookaheads record what may follow the E in the context where the `int` was shifted: outside all parentheses a `+` or the end of the input, inside parentheses a `+` or a `)`. A state with [X → α•, b] is labeled with the reduction on b only. So with `)` next, state 5 reduces with E → int, while state 1 has no action: the entry is blank and the parser reports an error.',
+			'A DFA state is a set of LR(1) items, and an LR(1) item is a production with a dot together with a lookahead terminal. Items that differ only in the lookahead are different items, so the two sets are different states. A state with [X → α•, b] is labeled with the reduction on b only. So with `)` next, state 5 reduces with E → int, while state 1 has no action: the entry is blank and the parser reports an error.',
 		rubric: [
 			'A state is a set of LR(1) items and an item includes its lookahead: the same production and dot with another lookahead is another item, so the two sets are two states.',
-			'The lookaheads say what can follow this E in each context: `$` or `+` outside parentheses (state 1), `)` or `+` inside them (state 5).',
 			'A complete item [X → α •, b] allows the reduction only when the next token is b.',
 			'On `)`, state 5 reduces with E → int and state 1 has no action (a blank entry, an error).'
 		],
 		cite: { deck: '15', slide: 14 },
 		explanation:
 			'State 1 is labeled E → int on $, + and state 5 is labeled E → int on ), +. The items differ in their lookaheads, so they are different items and different states; only state 5 has an action on `)`.',
+		group: 'bottom-up-closure-inner',
 		tool: 'lr1'
 	},
 	{
