@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { itemsOf } from '$lib/components/exam/match';
 import type { Question } from '$lib/components/exam/types';
 import { compile as compileCminus, type Phase } from '$lib/theory/cminus/compile';
+import { quadText } from '$lib/theory/cminus/ir';
 import { compile } from '$lib/tools/phases/pipeline';
 import { SLIDE_4_DECLS } from '$lib/tools/phases/presets';
 import { scan } from '$lib/tools/phases/scanner';
@@ -240,17 +241,27 @@ describe('phases: keys the engines compute', () => {
 		]);
 	});
 
-	it('phases-times-zero: the multiplication of floats by 0 is kept', () => {
+	it('phases-times-zero: the multiplication of floats by 0 is kept, that of ints is not', () => {
 		const q = question('phases-times-zero', 'open');
 		const float = (name: string): Decl => ({ name, type: 'float', value: '' });
 		const c = compile('X = Y * 0;', [float('X'), float('Y')]);
 		expect(c.stoppedAt).toBeNull();
 		// The optimizer of the phases tool does not make the replacement the question asks about.
 		expect(c.optimized!.quads.map(formatQuad)).toEqual(['* Y #0.0 X']);
-		expect(q.rubric[0]).toMatch(/is not correct/);
-		// The values the key names, in IEEE 754 arithmetic.
-		expect(q.rubric[2]).toMatch(/NaN or an infinity.*the product is NaN.*negative zero/);
+		expect(q.rubric[0]).toMatch(/is not correct when X and Y are floats/);
+		// The values the prompt and the key name, in IEEE 754 arithmetic.
+		expect(q.prompt).toMatch(
+			/product of 0 and NaN.* and the product of 0 and an infinity are both NaN/
+		);
+		expect(q.rubric[0]).toMatch(/NaN or an infinity.*NaN.*negative zero/);
 		for (const y of [Number.NaN, Infinity, -Infinity]) expect(y * 0).toBeNaN();
 		expect(Object.is(-1.5 * 0, -0)).toBe(true);
+		// For ints the replacement is correct: the C- optimizer, whose variables are ints, makes it.
+		expect(q.rubric[2]).toMatch(/For ints the replacement is correct/);
+		const ints = compileCminus('void main(void) { int x; int y; x = y * 0; }');
+		expect(ints.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
+		const { program } = ints.optimized!;
+		const main = program.functions[program.functions.length - 1];
+		expect(program.quads.slice(main.from + 1, main.to - 1).map(quadText)).toEqual(['x := 0']);
 	});
 });

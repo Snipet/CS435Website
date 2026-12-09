@@ -62,15 +62,32 @@ export const questions: Question[] = [
 				accept: [
 					'optimiser',
 					'optimization',
+					'optimisation',
 					'code optimizer',
+					'code optimiser',
+					'code optimization',
+					'code optimisation',
 					'intermediate code optimizer',
-					'IR optimizer'
+					'intermediate code optimiser',
+					'intermediate code optimization',
+					'intermediate code optimisation',
+					'IR optimizer',
+					'IR optimiser',
+					'IR optimization',
+					'IR optimisation'
 				]
 			},
 			{
 				label: 'Phase that produces (b)',
 				answer: 'code generator',
-				accept: ['code generation', 'codegen', 'cgen', 'target code generator']
+				accept: [
+					'code generation',
+					'codegen',
+					'cgen',
+					'target code generator',
+					'target code generation',
+					'target codegen'
+				]
 			},
 			{
 				label: 'Phase that produces (c)',
@@ -78,12 +95,18 @@ export const questions: Question[] = [
 				accept: [
 					'intermediate code generation',
 					'intermediate codegen',
-					'intermediate code gen',
+					'intermediate cgen',
 					'intermed. codegen',
 					'intermed codegen',
+					'intermed. cgen',
 					'intermed cgen',
 					'ICG',
-					'IR generator'
+					'IR generator',
+					'IR generation',
+					'IR gen',
+					'IR code generator',
+					'IR code generation',
+					'IR codegen'
 				],
 				wide: true
 			},
@@ -93,16 +116,26 @@ export const questions: Question[] = [
 				accept: [
 					'peephole optimiser',
 					'peephole optimization',
+					'peephole optimisation',
 					'peephole',
 					'target code optimizer',
-					'target code optimiser'
+					'target code optimiser',
+					'target code optimization',
+					'target code optimisation'
 				],
 				wide: true
 			},
 			{
 				label: 'Letters in the order of the phases',
 				answer: 'c, a, b, d',
-				accept: ['cabd', '(c), (a), (b), (d)', 'c → a → b → d', '(c) → (a) → (b) → (d)'],
+				accept: [
+					'cabd',
+					'(c), (a), (b), (d)',
+					'c → a → b → d',
+					'c→a→b→d',
+					'(c) → (a) → (b) → (d)',
+					'(c)→(a)→(b)→(d)'
+				],
 				match: 'sequence'
 			}
 		],
@@ -553,7 +586,6 @@ export const questions: Question[] = [
 		answer:
 			'A pass is the processing of the entire source program, so a single-pass compiler goes over the program once and has to finish its work on line 2 when it gets there. At that point `area` has not been defined, and a single-pass compiler requires everything to be defined before being used, so the call cannot be checked or translated. A multi-pass compiler processes the whole program more than once: a later pass handles the call after an earlier pass has seen the definition on line 5. The price is that it may have to keep the entire program representation in memory.',
 		rubric: [
-			'A pass is the processing of the entire source program, and a single-pass compiler does this once.',
 			'When the single pass reaches the call on line 2, `area` is not yet defined, and a single-pass compiler requires everything to be defined before being used.',
 			'A multi-pass compiler goes over the program again, so the definition on line 5 is known when the call is processed.',
 			'A multi-pass compiler may have to keep the entire program representation in memory.'
@@ -645,16 +677,16 @@ export const questions: Question[] = [
 		topic: 'phases',
 		tool: 'phases',
 		prompt:
-			'The slides ask whether `X = Y * 0` is the same as `X = 0`. Suppose X and Y are floats (IEEE 754 floating-point numbers), and an optimizer is about to replace the first statement by the second. Is the replacement correct? Say what a replacement made by an optimizer has to preserve, and name the values of Y that decide the answer.',
+			'The slides ask whether `X = Y * 0` is the same as `X = 0`. Suppose X and Y are floats in IEEE 754 arithmetic, in which the product of 0 and NaN (not a number) and the product of 0 and an infinity are both NaN, and an optimizer is about to replace the first statement by the second. Is the replacement correct? Say what a replacement made by an optimizer has to preserve, and whether the same replacement would be correct if X and Y were ints, and why.',
 		answer:
-			'No. A replacement made by an optimizer has to preserve the meaning of the program: the new statement must give the same result as the old one for every value the operands can have. If Y is NaN or infinite, `Y * 0` is NaN and not 0, so `X = 0` would leave a different value in X. For floats the multiplication therefore has to stay.',
+			'No. A replacement made by an optimizer has to preserve what the program computes: the new statement must leave in X the same value as the old one for every value Y can have. If Y is NaN or an infinity, `Y * 0` is NaN and not 0, so `X = 0` would leave a different value in X; for floats the multiplication has to stay. If X and Y were ints, the replacement would be correct: an int has no NaN or infinity, so every int times 0 is 0.',
 		rubric: [
-			'The replacement is not correct when X and Y are floats.',
+			'The replacement is not correct when X and Y are floats: for a Y that is NaN or an infinity, `Y * 0` is NaN, while `X = 0` stores 0 (a negative Y, for which the product is the negative zero, counts as well).',
 			'A replacement has to preserve what the program computes: the same result as the original for every possible value of Y (said in any words: the meaning, the semantics, the behaviour of the program).',
-			'A value of Y is named for which `Y * 0` is not 0: NaN or an infinity, for which the product is NaN (a negative Y, for which the product is the negative zero, counts as well).'
+			'For ints the replacement is correct, because an int has no NaN or infinity and every int times 0 is 0.'
 		],
 		cite: { deck: '03', slide: 16 },
 		explanation:
-			'The two statements are not the same: for a float Y that is NaN or infinite, `Y * 0` is NaN, not 0. An optimization has to preserve what the program computes, so the multiplication is kept.'
+			'For a float Y that is NaN or an infinity, `Y * 0` is NaN, not 0, and an optimization has to preserve what the program computes, so the multiplication is kept. The slides on local optimizations list `x := x * 0` → `x := 0` among the simplifications without naming a type; that rule holds for ints, which have no NaN or infinity, and fails for floats.'
 	}
 ];
