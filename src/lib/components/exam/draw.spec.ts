@@ -4,6 +4,7 @@ import {
 	KIND_SHARE,
 	cleanSettings,
 	drawExam,
+	drawable,
 	eligible,
 	optionOrder,
 	pageOf,
@@ -16,6 +17,7 @@ import {
 	type ExamSettings
 } from './draw';
 import { bank, byId, topics } from './test-bank';
+import type { Question } from './types';
 import { bankProblems } from './validate';
 
 const settings = (change: Partial<ExamSettings> = {}): ExamSettings => ({
@@ -129,6 +131,14 @@ describe('cleanSettings', () => {
 	});
 });
 
+describe('drawable', () => {
+	it('counts a group once', () => {
+		expect(drawable(bank.filter((q) => q.topic === 'alpha'))).toBe(14);
+		expect(drawable(bank)).toBe(42);
+		expect(drawable([])).toBe(0);
+	});
+});
+
 describe('pick', () => {
 	it('takes as many questions as asked, none twice, one of a group at most', () => {
 		for (let seed = 1; seed <= 25; seed++) {
@@ -167,6 +177,38 @@ describe('pick', () => {
 	it('takes what there is when the bank has fewer questions than asked', () => {
 		// 15 questions of the topic, two of them versions of one another.
 		expect(pick(bank, topics, settings({ count: 40, topics: ['alpha'] }), 3)).toHaveLength(14);
+	});
+
+	it('lets the seed break a tie between topics of equal weight', () => {
+		const chosen = settings({ count: 5, topics: ['alpha', 'beta'] });
+		const larger = new Set<string>();
+		for (let seed = 1; seed <= 40; seed++) {
+			const by = count(pick(bank, topics, chosen, seed), (q) => q.topic);
+			expect(by.alpha + by.beta).toBe(5);
+			larger.add(by.alpha > by.beta ? 'alpha' : 'beta');
+		}
+		expect([...larger].sort()).toEqual(['alpha', 'beta']);
+	});
+
+	it('gives a rarer kind its share before a topic fills with commoner kinds', () => {
+		const only = (id: string, kind: 'select' | 'choice', topic: string): Question =>
+			({ ...byId.get(`alpha-${kind}-1`)!, id, topic }) as Question;
+		const small: Question[] = [
+			...[1, 2, 3, 4, 5].map((i) => only(`x-select-${i}`, 'select', 'alpha')),
+			only('x-choice', 'choice', 'alpha'),
+			...[1, 2, 3, 4, 5].map((i) => only(`y-select-${i}`, 'select', 'beta'))
+		];
+		for (let seed = 1; seed <= 30; seed++) {
+			const picked = pick(small, topics, settings({ count: 8 }), seed);
+			expect(
+				count(picked, (q) => q.topic),
+				`seed ${seed}`
+			).toEqual({ alpha: 4, beta: 4 });
+			expect(
+				picked.map((q) => q.id),
+				`seed ${seed}`
+			).toContain('x-choice');
+		}
 	});
 
 	it('gives different exams for different seeds and the same exam for the same seed', () => {

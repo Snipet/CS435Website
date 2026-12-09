@@ -247,7 +247,9 @@
 		font-size: var(--text-base);
 		line-height: 1.65;
 	}
+	/* Positioned, so that the hidden labels of its blanks scroll with it and never widen the page. */
 	.code {
+		position: relative;
 		padding: var(--space-3) var(--space-4);
 		border: 1px solid var(--border);
 		border-radius: var(--radius);

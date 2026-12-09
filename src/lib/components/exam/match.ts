@@ -37,6 +37,14 @@ export function respell(text: string): string {
 	return out.trim();
 }
 
+/**
+ * A one-letter symbol, primes allowed: `b`, `B`, `S'`. In a grammar, case
+ * tells a terminal from a non-terminal, so such a symbol keeps its letter case
+ * where words do not. A letter with digits (`E3`, `r2`) is a name, and its case
+ * does not count.
+ */
+const SYMBOL = /^[A-Za-z]'*$/;
+
 /** Quotes or backticks around the whole answer are dropped. */
 function unquote(text: string): string {
 	const m = /^(["'`])(.*)\1$/s.exec(text);
@@ -45,13 +53,19 @@ function unquote(text: string): string {
 
 /**
  * Words: lower case, no leading article, hyphens, slashes and underscores as
- * spaces, and then no spaces at all ("left-most" is "leftmost").
+ * spaces, and then no spaces at all ("left-most" is "leftmost"). A hyphen or
+ * slash next to a digit stays, so that "-2" is not "2" and "1/2" is not "12".
+ * A one-letter symbol (`SYMBOL`) keeps its case.
  */
 export function textKey(text: string): string {
-	return unquote(respell(text))
+	const t = unquote(respell(text));
+	if (SYMBOL.test(t)) return t;
+	return t
 		.toLowerCase()
 		.replace(/^(?:the|an|a)\s+/, '')
-		.replace(/[-_/]+/g, ' ')
+		.replace(/[-_/]+/g, (run, at: number, all: string) =>
+			/\d/.test(all[at - 1] ?? '') || /\d/.test(all[at + run.length] ?? '') ? run : ' '
+		)
 		.replace(/\s+/g, '');
 }
 
@@ -86,8 +100,9 @@ const EMPTY = new Set(['', '{}', '[]', 'empty', 'emptyset', 'none', 'nothing', '
 /**
  * The items of a list: braces or brackets around it are dropped, items are
  * separated by commas or semicolons, or by spaces when there is neither. Items
- * are compared as code without letter case. "{}", "∅", "empty" and "none"
- * write the list without items.
+ * are compared as code; letter case counts only in a one-letter symbol
+ * (`SYMBOL`), so `b` is not `B` while `Lexer` is `lexer`. "{}", "∅", "empty"
+ * and "none" write the list without items.
  */
 export function itemsOf(text: string): string[] {
 	let t = respell(text);
@@ -95,7 +110,10 @@ export function itemsOf(text: string): string[] {
 	const outer = /^\{(.*)\}$|^\[(.*)\]$/s.exec(t);
 	if (outer) t = (outer[1] ?? outer[2]).trim();
 	const parts = /[,;]/.test(t) ? t.split(/[,;]/) : t.split(/\s+/);
-	return parts.map((p) => codeKey(p).toLowerCase()).filter((p) => p.length > 0);
+	return parts
+		.map((p) => codeKey(p))
+		.map((p) => (SYMBOL.test(p) ? p : p.toLowerCase()))
+		.filter((p) => p.length > 0);
 }
 
 function sameSequence(a: readonly string[], b: readonly string[]): boolean {

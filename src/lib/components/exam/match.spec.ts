@@ -38,6 +38,24 @@ describe('text answers', () => {
 		expect(sameAnswer('text', 'stack', 'stacks')).toBe(false);
 		expect(sameAnswer('text', 'stack', '   ')).toBe(false);
 	});
+
+	it('keep the case of a one-letter symbol, and only of that', () => {
+		expect(sameAnswer('text', 'T', 'T')).toBe(true);
+		expect(sameAnswer('text', 'T', 't')).toBe(false);
+		expect(sameAnswer('text', 'b', 'B')).toBe(false);
+		expect(sameAnswer('text', "S'", 'S′')).toBe(true);
+		expect(sameAnswer('text', "S'", "s'")).toBe(false);
+		expect(sameAnswer('text', 'E3', 'e3')).toBe(true);
+		expect(sameAnswer('text', 'r2', 'R2')).toBe(true);
+		expect(sameAnswer('text', 'Lexer', 'lexer')).toBe(true);
+	});
+
+	it('keep a minus or slash next to a digit', () => {
+		expect(sameAnswer('text', '-2', '2')).toBe(false);
+		expect(sameAnswer('text', '1/2', '12')).toBe(false);
+		expect(sameAnswer('text', 'x-1', 'x1')).toBe(false);
+		expect(sameAnswer('text', 'top-down', 'top down')).toBe(true);
+	});
 });
 
 describe('code answers', () => {
@@ -93,11 +111,13 @@ describe('lists', () => {
 
 	it('compares a set without order or repeats, a sequence with them', () => {
 		expect(sameAnswer('set', '{a, b, c}', 'c, a, b')).toBe(true);
-		expect(sameAnswer('set', '{a, b, c}', 'C b a a')).toBe(true);
+		expect(sameAnswer('set', '{a, b, c}', 'c b a a')).toBe(true);
 		expect(sameAnswer('set', '{a, b, c}', 'a, b')).toBe(false);
 		expect(sameAnswer('set', '{}', 'none')).toBe(true);
 		expect(sameAnswer('set', '{}', 'a')).toBe(false);
 		expect(sameAnswer('set', '{a}', '{}')).toBe(false);
+		expect(sameAnswer('set', '{a, B}', 'A, b')).toBe(false);
+		expect(sameAnswer('set', '{Lexer, t1}', 'lexer, T1')).toBe(true);
 		expect(sameAnswer('sequence', 'a, b, c', 'a b c')).toBe(true);
 		expect(sameAnswer('sequence', 'a, b, c', 'c, b, a')).toBe(false);
 		expect(sameAnswer('sequence', 'f, g, g', 'f, g')).toBe(false);

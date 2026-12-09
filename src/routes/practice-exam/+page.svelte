@@ -150,11 +150,16 @@
 		if (attempt) void enter(attempt.submittedAt === null ? 'exam' : 'results');
 	}
 
-	/** Puts the submitted attempt, as it is marked now, in the list of earlier exams. */
-	function record() {
+	/**
+	 * Keeps the attempt's result in the list of earlier exams: added when it is
+	 * submitted (`add`), and afterwards updated as written answers are scored,
+	 * as long as the list still holds it (it may have been forgotten).
+	 */
+	function record(add = false) {
 		if (!attempt) return;
 		const entry = pastOf(attempt, total(marksOf(attempt, byId).values()));
 		if (!entry) return;
+		if (!add && !past.some((p) => p.at === entry.at)) return;
 		past = withPast(past, entry);
 		put(KEYS.past, past);
 	}
@@ -162,7 +167,7 @@
 	function submit() {
 		if (!attempt) return;
 		attempt.submittedAt = Date.now();
-		record();
+		record(true);
 		void enter('results');
 	}
 

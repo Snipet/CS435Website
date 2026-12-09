@@ -42,6 +42,12 @@
 
 	type Show = 'all' | 'lost' | 'unscored';
 	let show = $state<Show>('all');
+	/**
+	 * The written answers that were still to score when that view was chosen: one
+	 * stays in the view while its points are ticked, instead of leaving it (and
+	 * taking focus with it) at the first tick.
+	 */
+	let toScore = $state<readonly string[]>([]);
 
 	const NO_MARK: Mark = { points: 0, earned: 0, outcome: 'blank', parts: [] };
 	const markOf = (q: Question) => marks.get(q.id) ?? NO_MARK;
@@ -54,11 +60,11 @@
 	const lostCount = $derived(questions.filter((q) => lost(markOf(q))).length);
 	const unscored = $derived(questions.filter((q) => markOf(q).earned === null));
 	// With nothing left to score, the list of answers to score gives way to the whole list.
-	const filter = $derived(show === 'unscored' && unscored.length === 0 ? 'all' : show);
+	const filter = $derived(show === 'unscored' && toScore.length === 0 ? 'all' : show);
 	const listed = $derived(
 		questions.filter((q) => {
 			const m = markOf(q);
-			return filter === 'all' || (filter === 'lost' ? lost(m) : m.earned === null);
+			return filter === 'all' || (filter === 'lost' ? lost(m) : toScore.includes(q.id));
 		})
 	);
 
@@ -154,6 +160,9 @@
 			label="Questions shown"
 			size="sm"
 			bind:value={show}
+			onchange={(value) => {
+				if (value === 'unscored') toScore = unscored.map((q) => q.id);
+			}}
 			options={[
 				{ value: 'all', label: `All (${questions.length})` },
 				{ value: 'lost', label: `Points lost (${lostCount})`, disabled: lostCount === 0 },

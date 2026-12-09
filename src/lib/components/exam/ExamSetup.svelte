@@ -18,6 +18,7 @@
 		PAGES_RANGE,
 		SCHEME_LABELS,
 		SCHEME_NOTES,
+		drawable,
 		eligible,
 		pageSizes,
 		type ExamSettings,
@@ -105,7 +106,10 @@
 		new Map(topics.map((t) => [t.id, bank.filter((q) => q.topic === t.id).length]))
 	);
 	const perKind = $derived(new Map(KINDS.map((k) => [k, bank.filter((q) => q.kind === k).length])));
-	const pool = $derived(none ? 0 : eligible(bank, settings).length);
+	/** The questions of the chosen topics. */
+	const inTopics = $derived(none ? [] : eligible(bank, settings));
+	/** How many questions an exam of these settings can take: a group counts once. */
+	const pool = $derived(drawable(inTopics));
 	const count = $derived(Math.min(settings.count, pool));
 	const sizes = $derived(pageSizes(count, settings.pages));
 	const drawn = $derived(seenCount(seen, bank));
@@ -248,8 +252,9 @@
 					No topic is chosen.
 				{:else}
 					{count} questions on {sizes.length}
-					{sizes.length === 1 ? 'page' : 'pages'} ({sizes.join(', ')}), drawn from {pool}.
-					{#if count < settings.count}The chosen topics hold only {pool} questions.{/if}
+					{sizes.length === 1 ? 'page' : 'pages'} ({sizes.join(', ')}), drawn from {inTopics.length}.
+					{#if count < settings.count}With one question of a group at most, the chosen topics give
+						{pool}.{/if}
 				{/if}
 			</p>
 			<Button variant="primary" type="submit" disabled={pool === 0}>Start the exam</Button>
@@ -261,16 +266,18 @@
 		<p>
 			{bank.length} questions on {topics.length} topics:
 			{#each KINDS as kind, i (kind)}{i > 0 ? ', ' : ''}{perKind.get(kind) ?? 0}
-				{KIND_LABELS[kind].toLowerCase()}{/each}.
+				{KIND_LABELS[kind].toLowerCase()}{/each}. Questions on one problem form a group, and an exam
+			takes at most one question of a group.
 		</p>
 		<dl class="kinds">
 			<dt>{KIND_LABELS.select}</dt>
 			<dd>4 to 10 options, any number of them correct; scored by the scheme chosen above.</dd>
 			<dt>{KIND_LABELS.fill}</dt>
 			<dd>
-				A typed answer is compared with the key without regard to letter case and spacing;
-				<code>-&gt;</code> counts as →, <code>epsilon</code> as ε. In the results, an answer the key does
-				not accept can be counted as correct by hand.
+				A typed answer is compared with the key without regard to spacing, or to letter case except
+				in a single-letter symbol (<code>b</code> is not <code>B</code>); <code>-&gt;</code> counts
+				as →, <code>epsilon</code> as ε. In the results, an answer the key does not accept can be counted
+				as correct by hand.
 			</dd>
 			<dt>{KIND_LABELS.open}</dt>
 			<dd>

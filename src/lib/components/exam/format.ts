@@ -83,13 +83,21 @@ export function plain(text: string): string {
 
 /**
  * What is left of a text when its well-formed marks are taken out and a mark
- * character remains: an unclosed `` ` `` or `**`, or a stray `[[`. Empty for a
- * well-formed text.
+ * character remains: an unclosed `` ` `` or `**`, a stray `[[`, a blank mark
+ * inside a code or strong run (where it would show as text), or a backtick
+ * inside a strong run. Empty for a well-formed text.
  */
 export function strayMarks(text: string): string[] {
-	const rest = segments(text)
-		.filter((s) => s.type === 'text')
-		.map((s) => (s as { text: string }).text)
-		.join('\u0000');
-	return rest.match(/`|\*\*|\[\[|\]\]/g) ?? [];
+	const parts = segments(text);
+	const of = (type: Segment['type']) =>
+		parts
+			.filter((s) => s.type === type)
+			.map((s) => (s as { text: string }).text)
+			.join('\u0000');
+	return [
+		...(of('text').match(/`|\*\*|\[\[|\]\]/g) ?? []),
+		// A blank inside a code or strong run is not put in place: it shows as text.
+		...([of('code'), of('strong')].join('\u0000').match(/\[\[\d+\]\]/g) ?? []),
+		...(of('strong').match(/`/g) ?? [])
+	];
 }

@@ -3703,9 +3703,12 @@ and settings give the same exam. `ExamSettings` holds `count` (5–40, default
 `shuffleOptions`, `topics` (none chosen means all), `minutes` (0 for no
 limit, default 120), `preferUnseen` and the select-all `scheme`. Questions
 are shared out over the chosen topics by their `weight` and over the kinds by
-`KIND_SHARE` (largest remainders, `quotas`); each pick takes a question drawn
-fewer times before (`seen`, when `preferUnseen`), then one that fills a topic
-and a kind still under quota, one per `group`. `pageSizes` spreads the
+`KIND_SHARE` (largest remainders, `quotas`, capped by what the bank holds,
+where a `group` counts once: `drawable`); the seed decides which of two topics
+of equal weight gets a share left over between them. Each pick takes a
+question drawn fewer times before (`seen`, when `preferUnseen`), then one that
+fills a topic and a kind still under quota, a rarer kind before a commoner
+one, one per `group`. `pageSizes` spreads the
 questions over the pages (18 on 5 pages: 4, 4, 4, 3, 3). `redraw` gives the
 same questions in a new order.
 
@@ -3717,13 +3720,16 @@ rightly minus options marked wrongly, over the number of options, not below
 zero), `correct-answers` (the share of options marked rightly) and
 `all-or-nothing`; a select-all question with nothing selected earns nothing.
 A blank earns its share when `matches` accepts what was typed (`match.ts`:
-`text` ignores case, spacing, hyphens and a leading article; `number` reads
-decimals, fractions and hex and drops a unit; `set` and `sequence` split
-lists; `code` ignores spacing only; `->`, `epsilon`, `<=`, `bottom`, `top` and
+`text` ignores case, spacing, hyphens and a leading article, but keeps a
+minus or slash next to a digit (`-2` is not `2`) and the case of a lone letter
+(`b` is not `B`); `number` reads decimals, fractions and hex and drops a unit;
+`set` and `sequence` split lists and compare items as `code` does, again
+ignoring case except in a lone letter; `code` ignores spacing only; `->`, `epsilon`, `<=`, `bottom`, `top` and
 subscript digits read as the decks' symbols). The results let the writer
 count a typed answer the key did not accept, and score a written answer by
 ticking the rubric points it makes (`SelfMark`); the page never scores free
-text itself.
+text itself. The "To score" view lists the questions that were unscored when
+it was opened, so a question stays in view while its points are ticked.
 
 **An attempt** (`attempt.ts`) is the exam, the answers, the flags, the page,
 and the start and submit times. The page keeps four values in `localStorage`

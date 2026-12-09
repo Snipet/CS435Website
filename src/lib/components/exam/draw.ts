@@ -150,6 +150,12 @@ export function optionOrder(q: Question, seed: number, shuffle: boolean): number
 	return shuffle ? shuffled(order, rngOf(seedOf(q.id, seed))) : order;
 }
 
+/** How many questions an exam can take from these: a group counts once. */
+export function drawable(questions: readonly Question[]): number {
+	const groups = new Set(questions.flatMap((q) => (q.group === undefined ? [] : [q.group])));
+	return questions.filter((q) => q.group === undefined).length + groups.size;
+}
+
 /** The questions the settings allow: those of the chosen topics. */
 export function eligible(bank: readonly Question[], settings: ExamSettings): Question[] {
 	if (settings.topics.length === 0) return [...bank];
@@ -159,10 +165,12 @@ export function eligible(bank: readonly Question[], settings: ExamSettings): Que
 
 /**
  * Picks the questions of an exam. Topics get their share by weight and kinds
- * theirs by `KIND_SHARE`, as far as the bank goes. When the settings prefer
- * it, a question drawn less often before goes first; among those, one that
- * fills a topic's share goes before one that fills a kind's, and chance
- * decides the rest. At most one question of a group is taken.
+ * theirs by `KIND_SHARE`, as far as the bank goes (a group counts once); a
+ * share left over between topics of equal weight goes where the seed sends it.
+ * When the settings prefer it, a question drawn less often before goes first;
+ * among those, one that fills a topic's share goes before one that fills a
+ * kind's, a rarer kind before a commoner one, and chance decides the rest. At
+ * most one question of a group is taken.
  */
 export function pick(
 	bank: readonly Question[],
@@ -171,16 +179,20 @@ export function pick(
 	seed: number,
 	seen: Seen = {}
 ): Question[] {
-	const pool = shuffled(eligible(bank, settings), rngOf(seed));
-	const count = Math.min(settings.count, pool.length);
+	// Stable sort: chance still orders the questions of one kind.
+	const pool = shuffled(eligible(bank, settings), rngOf(seed)).sort(
+		(a, b) => KIND_SHARE[a.kind] - KIND_SHARE[b.kind]
+	);
+	const count = Math.min(settings.count, drawable(pool));
 	const tally = <K extends string>(key: (q: Question) => K) => {
-		const m = new Map<K, number>();
-		for (const q of pool) m.set(key(q), (m.get(key(q)) ?? 0) + 1);
-		return m;
+		const by = new Map<K, Question[]>();
+		for (const q of pool) by.set(key(q), [...(by.get(key(q)) ?? []), q]);
+		return new Map([...by].map(([k, qs]) => [k, drawable(qs)]));
 	};
+	// The topics in an order of the seed's, so that a tie between equal weights is the seed's to break.
 	const topicLeft = quotas(
 		count,
-		new Map(topics.map((t) => [t.id, t.weight])),
+		new Map(shuffled(topics, rngOf(seedOf('topics', seed))).map((t) => [t.id, t.weight])),
 		tally((q) => q.topic)
 	);
 	const kindLeft = quotas(

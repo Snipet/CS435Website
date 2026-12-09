@@ -83,4 +83,11 @@ describe('the other readings of a text', () => {
 		expect(strayMarks('open **a')).toEqual(['**']);
 		expect(strayMarks('a [[x]] b')).toEqual(['[[', ']]']);
 	});
+
+	it('reports a blank inside code or bold text, and a backtick inside bold text', () => {
+		expect(strayMarks('pushes `< S, [[3]] >`')).toEqual(['[[3]]']);
+		expect(strayMarks('**gives [[1]]**')).toEqual(['[[1]]']);
+		expect(strayMarks('**the `x` part**')).toEqual(['`', '`']);
+		expect(strayMarks('pushes `< S,` [[3]] `>`')).toEqual([]);
+	});
 });
