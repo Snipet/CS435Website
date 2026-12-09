@@ -54,7 +54,10 @@
 	<section class="section" id="reference" aria-labelledby="reference-title">
 		<header class="section-head">
 			<h2 id="reference-title">Reference</h2>
-			<p>Symbols and conventions shared by the tools, and the midterm and final review lists</p>
+			<p>
+				Symbols and conventions shared by the tools, the midterm and final review lists, and a
+				practice final
+			</p>
 		</header>
 		<ul class="cards">
 			<li>
@@ -99,6 +102,21 @@
 					>
 					<span class="card-sample" aria-hidden="true"
 						>★★ Contents of AR · ★ Nest level · ★ RIG</span
+					>
+				</a>
+			</li>
+			<li>
+				<a class="card" href={resolve('/practice-exam')}>
+					<span class="card-title">
+						Practice Exam
+						<Icon name="arrow-right" size={18} class="card-arrow" />
+					</span>
+					<span class="card-summary"
+						>A practice final drawn from a bank of AI-written questions on the final review list, on
+						pages, scored against a key that cites the slides.</span
+					>
+					<span class="card-sample" aria-hidden="true"
+						>Select all that apply · Fill in the blank · Written answer</span
 					>
 				</a>
 			</li>

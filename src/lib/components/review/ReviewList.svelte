@@ -1,5 +1,5 @@
 <script lang="ts" generics="L">
-	import { onMount, tick } from 'svelte';
+	import { onMount, tick, type Snippet } from 'svelte';
 	import {
 		browserStorage,
 		canWrite,
@@ -45,6 +45,8 @@
 		storage: string;
 		/** The chips of a line's links, in order. */
 		chips: (links: readonly L[]) => Chip[];
+		/** More about the page, under its summary. */
+		more?: Snippet;
 	}
 
 	let {
@@ -55,7 +57,8 @@
 		groups,
 		lines,
 		storage,
-		chips: chipsFor
+		chips: chipsFor,
+		more
 	}: Props = $props();
 
 	const STAR_TEXT: Record<Stars, string> = { 0: '', 1: 'One asterisk', 2: 'Two asterisks' };
@@ -386,6 +389,7 @@
 	<header class="page-head">
 		<h1>{title}</h1>
 		<p class="lede">{summary}</p>
+		{@render more?.()}
 	</header>
 
 	<div class="about">
