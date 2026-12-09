@@ -197,7 +197,7 @@ L2:
 		cite: { deck: '21', slide: [30, 37] },
 		explanation:
 			'`Y := 0` depends on `A < B`, which depends on `Y := 0`. All points other than the entry start at ⊥; with 3 from `B > 0` and ⊥ from `A < B`, rule 3 gives 3 before `Y := 0`, and the 3 then goes around the loop until every point after `X := 3` has X = 3. Only the point before `X := 3`, the entry, keeps ⊤.',
-		group: 'global-opt-bottom-loop',
+		group: 'global-opt-algorithm',
 		tool: 'dataflow'
 	},
 	{
@@ -263,19 +263,14 @@ L2:
 				why: 'That is how the slides restate the four rules for the value before a statement.'
 			},
 			{
-				text: 'Rules 5–8 can be written as `C(x, s, out) = lub { C(x, p, in) | p is a successor of s }`.',
+				text: 'Two different constants, such as 2 and 5, have no upper bound in this ordering.',
 				correct: false,
-				why: 'Rules 5–8 give the `out` of a statement from the `in` of the same statement and from what the statement assigns.'
-			},
-			{
-				text: 'During the analysis a value can change from ⊥ to a constant and from a constant to ⊤, but never downward.',
-				correct: true,
-				why: 'Values start as ⊥ and only increase, which is why the algorithm terminates.'
+				why: '⊤ is the greatest value, so it is above both constants: it is an upper bound of the two, and the least one.'
 			}
 		],
-		cite: { deck: '21', slide: [38, 40] },
+		cite: { deck: '21', slide: [38, 39] },
 		explanation:
-			'In the ordering, ⊥ is the least value, ⊤ the greatest, and the constants lie in between and are incomparable. So the least upper bound of a constant and ⊥ is the constant, and that of two different constants is ⊤. Rules 1–4 are this `lub` over the `out` values of the predecessors, and since values only increase, each can change at most twice.',
+			'In the ordering, ⊥ is the least value, ⊤ the greatest, and the constants lie in between and are incomparable. So the least upper bound of a constant and ⊥ is the constant, and the only upper bound of two different constants is ⊤, which is therefore their least upper bound. Rules 1–4 are this `lub` over the `out` values of the predecessors.',
 		group: 'global-opt-lub'
 	},
 	{
@@ -289,11 +284,6 @@ L2:
 				text: 'Constant propagation: the rule whose condition is `C(x, s, in)` = ⊥.',
 				correct: false,
 				why: 'Rule 5 has the `in` value as its condition and gives `C(x, s, out)` = ⊥.'
-			},
-			{
-				text: 'Constant propagation: the rule whose condition is that `C(x, p, out)` = ⊤ for some predecessor `p` of the statement `s`.',
-				correct: true,
-				why: 'Rule 1 concludes `C(x, s, in)` = ⊤ from the `out` values of the predecessors.'
 			},
 			{
 				text: 'Constant propagation: the rule for `x := c`, where `c` is a constant.',
@@ -326,7 +316,7 @@ L2:
 				why: 'Liveness rule 1 gives `L(x, p, out)` from the `in` values of the successors of `p`.'
 			}
 		],
-		cite: { deck: '21', slide: [21, 50] },
+		cite: { deck: '21', slide: [25, 50] },
 		explanation:
 			'Constant propagation is a forwards analysis: rules 1–4 give the `in` of a statement from the `out` of its predecessors, and rules 5–8 give the `out` of a statement from its own `in`. Liveness is a backwards analysis: rule 1 gives the `out` of a statement from the `in` of its successors, and rules 2–4 give the `in` of a statement from the statement itself and its `out`.',
 		group: 'global-opt-transfer'
@@ -528,6 +518,7 @@ L2:
 		cite: { deck: '21', slide: [42, 45] },
 		explanation:
 			'A statement `x := …` is dead code if x is dead after the assignment. As shown, `A := 2 * X` uses the value that `X := 3` assigns, so `X := 3` is not dead code; once constant propagation has replaced that use, nothing uses `X` and `X := 3` is dead. In Example 2 the use stays, because X is ⊤ before it, and both assignments to `X` remain live.',
+		group: 'global-opt-dont-know',
 		tool: 'dataflow'
 	},
 	{
@@ -589,7 +580,7 @@ L2:
 		explanation:
 			'The algorithm sets `C(x, s, in)` = ⊤ for every entry and ⊥ everywhere else. Values only increase: ⊥ can change to a constant and a constant to ⊤, so each value changes at most twice. The number of steps is the number of C values computed times 2, which is the number of statements times 4: 30 × 4 = 120.',
 		points: 4,
-		group: 'global-opt-termination'
+		group: 'global-opt-algorithm'
 	},
 	{
 		id: 'global-opt-termination-why',
@@ -598,17 +589,16 @@ L2:
 		prompt:
 			'The slides note that simply saying "repeat until nothing changes" does not guarantee that eventually nothing changes. Explain why the constant propagation algorithm of the slides nevertheless terminates, and state the bound on its number of steps for a single variable that follows.',
 		answer:
-			'In the ordering ⊥ < c < ⊤ the values start as ⊥ and only increase: an update can change ⊥ to a constant and a constant to ⊤, but never lowers a value. So each value `C(x, s, in)` or `C(x, s, out)` can change at most twice. There are two such values per statement, so the number of steps is at most the number of values times 2, which is the number of statements times 4. The algorithm therefore stops, and it is linear in the size of the program.',
+			'In the ordering ⊥ < c < ⊤ the values start as ⊥ and only increase: an update can change ⊥ to a constant and a constant to ⊤, but never lowers a value. So each value `C(x, s, in)` or `C(x, s, out)` can change at most twice. There are two such values per statement, so the number of steps is at most the number of values times 2, which is the number of statements times 4. The algorithm therefore stops after at most that many steps.',
 		rubric: [
 			'Values start as ⊥ and only increase in the ordering ⊥ < c < ⊤; no update lowers a value.',
 			'The only changes are ⊥ to a constant and a constant to ⊤, so one value changes at most twice.',
-			'The number of steps is at most the number of C values times 2, which is the number of statements times 4.',
-			'The algorithm is therefore linear in the size of the program.'
+			'The number of steps is at most the number of C values times 2, which is the number of statements times 4.'
 		],
 		cite: { deck: '21', slide: [40, 41] },
 		explanation:
 			'The use of `lub` explains termination: values start as ⊥ and only increase, ⊥ can change to a constant and a constant to ⊤, so `C(x, s, _)` can change at most twice. The number of steps for a single variable is the number of C values computed times 2, the number of program statements times 4.',
-		group: 'global-opt-termination'
+		group: 'global-opt-algorithm'
 	},
 	{
 		id: 'global-opt-bottom-cycles-why',
@@ -622,13 +612,12 @@ L2:
 		rubric: [
 			'Names the cycle: `A < B` is a predecessor of `Y := 0`, and the information for `A < B` depends on `Y := 0`.',
 			'Says that because of cycles every point must have a value at all times, so an initial value is assigned to break the cycle.',
-			'Gives the meaning of the initial ⊥: so far as we know, control never reaches this point.',
-			'Shows the cycle being broken: 3 and ⊥ at the two predecessors give 3 before `Y := 0`, which then goes around the loop.'
+			'Gives the meaning of the initial ⊥: so far as we know, control never reaches this point.'
 		],
 		cite: { deck: '21', slide: [31, 37] },
 		explanation:
 			'To compute whether X is constant at `Y := 0` the analysis needs its two predecessors, `B > 0` and `A < B`, but the information for `A < B` depends on `Y := 0`. Assigning the initial value ⊥ ("so far as we know, control never reaches this point") lets the analysis break the cycle: the least upper bound of 3 and ⊥ is 3.',
-		group: 'global-opt-bottom-loop',
+		group: 'global-opt-algorithm',
 		tool: 'dataflow'
 	},
 	{
@@ -639,11 +628,10 @@ L2:
 			'The slides say that it is always safe for a global analysis to say "don\'t know". Explain why this holds for global constant propagation, and say what goes wrong in the code below (Example 2 of the slides) if the analysis instead reports that `X` is 3 before `A := 2 * X`.',
 		code: EXAMPLE_2,
 		answer:
-			'A use of `X` is replaced only where the analysis has established that `X` is definitely a constant there. Where it does not report a constant (the value ⊤), the use is left as it is, so the program computes exactly what it computed before; only an optimization is missed. Reporting a constant that does not hold changes the program. Here the correctness condition fails: on the path through `X := 4` the last assignment to `X` is not `X := 3`. Rewriting the statement to `A := 2 * 3` would make `A` 6 on that path, where the original program computes 8.',
+			'A use of `X` is replaced only where the analysis has established that `X` is definitely a constant there. Where it does not report a constant, the use is left as it is, so the program computes exactly what it computed before; only an optimization is missed. Reporting a constant that does not hold changes the program. Here the correctness condition fails: on the path through `X := 4` the last assignment to `X` is not `X := 3`. Rewriting the statement to `A := 2 * 3` would make `A` 6 on that path, where the original program computes 8.',
 		rubric: [
 			'The optimization is applied only where the property is known to be definitely true; "don\'t know" means that a use is not replaced.',
 			'Leaving the code as it is keeps the program correct: only an optimization is missed.',
-			'For constant propagation the answer that replaces nothing is ⊤, which is the value of X before `A := 2 * X` in this code.',
 			'Applies the correctness condition: on the path through `X := 4` the last assignment to `X` is not `X := 3`.',
 			'Gives the consequence: `A := 2 * 3` computes 6 on the path where the original program computes 8.'
 		],
@@ -756,7 +744,8 @@ L2:
 		],
 		cite: { deck: '21', slide: [18, 53] },
 		explanation:
-			'Both analyses use local rules between adjacent statements, repeat until the rules hold everywhere, and terminate because values change in one direction only. They differ in direction (constant propagation forwards from the predecessors, liveness backwards from the successors), in the values (⊥, constants and ⊤ against a boolean), in the start (⊤ at the entry and ⊥ elsewhere against all false) and in how often a value can change (twice against once).'
+			'Both analyses use local rules between adjacent statements, repeat until the rules hold everywhere, and terminate because values change in one direction only. They differ in direction (constant propagation forwards from the predecessors, liveness backwards from the successors), in the values (⊥, constants and ⊤ against a boolean), in the start (⊤ at the entry and ⊥ elsewhere against all false) and in how often a value can change (twice against once).',
+		group: 'global-opt-transfer'
 	},
 	{
 		id: 'global-opt-loop-passes-trace',

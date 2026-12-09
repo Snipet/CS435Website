@@ -195,7 +195,7 @@ describe('global-opt: keys the engines compute', () => {
 		}
 	});
 
-	it('ordering-lub: the least upper bounds and the order of two constants', () => {
+	it('ordering-lub: the least upper bounds, the order of two constants and their upper bound', () => {
 		const q = question('global-opt-ordering-lub', 'select');
 		const stated = q.options.flatMap((o) => {
 			const m = /^`lub \{ (\S+), (\S+) \}` = (\S+)\.$/.exec(o.text);
@@ -205,6 +205,10 @@ describe('global-opt: keys the engines compute', () => {
 		for (const { o, holds } of stated) expect(holds, o.text).toBe(o.correct);
 		// a < b exactly when b is the least upper bound of the two and they differ
 		expect(optionWith(q, '0 < 1 in this ordering').correct).toBe(lub(0, 1) === 1);
+		// the least upper bound of 2 and 5 is ⊤, which is above both: they have an upper bound
+		const upper = lub(2, 5);
+		expect(lub(upper, 2) === upper && lub(upper, 5) === upper).toBe(true);
+		expect(optionWith(q, 'such as 2 and 5, have no upper bound').correct).toBe(upper !== TOP);
 	});
 
 	it('liveness-straight-line: the two live sets and the dead statement', () => {
