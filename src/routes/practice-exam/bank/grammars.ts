@@ -70,6 +70,7 @@ export const questions: Question[] = [
 		cite: { deck: '09', slide: 14 },
 		explanation:
 			'A context-free grammar consists of a set of non-terminals `N`, a set of terminals `T`, a start symbol `S` that is a non-terminal, and a set of productions `P`. For a non-terminal `E ∈ N`, a production is either `E → ε` or `E → Y1 Y2 … Yn` where each `Yi` is in `N ∪ T`.',
+		group: 'grammars-tuple-instance',
 		tool: 'grammar'
 	},
 	{
@@ -130,9 +131,9 @@ export const questions: Question[] = [
 				why: 'Non-terminals occur on right-hand sides as well; `E` has productions, so it is in `N` only.'
 			}
 		],
-		cite: { deck: '10', slide: 11 },
+		cite: { deck: '09', slide: 26 },
 		explanation:
-			'`N = { E }`, `T = { if, then, else, OTHER }`, `S = E`, and `P` holds the three productions `E → if E then E`, `E → if E then E else E` and `E → OTHER`. `OTHER` has no production, so it is a terminal although it is written in capitals.',
+			'`N = { E }`, `T = { if, then, else, OTHER }` and `S = E`. Each alternative is a production of its own, as `S → 0 | 1` on the slides stands for `S → 0` and `S → 1`, so `P` holds the three productions `E → if E then E`, `E → if E then E else E` and `E → OTHER`. `OTHER` has no production, so it is a terminal although it is written in capitals.',
 		group: 'grammars-tuple-instance',
 		tool: 'grammar'
 	},
@@ -140,7 +141,8 @@ export const questions: Question[] = [
 		id: 'grammars-language-membership',
 		kind: 'select',
 		topic: 'grammars',
-		prompt: 'Select every string that is in `L(G)` for this grammar, whose start symbol is `List`.',
+		prompt:
+			'Select every string that is in `L(G)` for this grammar, whose start symbol is `List`. The grammar uses no EBNF: `{` and `}` are terminals.',
 		code: [
 			'List → List ; Stmt | Stmt',
 			'Stmt → id = Expr | { List }',
@@ -418,7 +420,7 @@ export const questions: Question[] = [
 		kind: 'fill',
 		topic: 'grammars',
 		prompt:
-			'Consider the string `a a b b` and its derivations from `S` in this grammar. Two derivations are different when their sequences of sentential forms differ.\n\nThe string has [[1]] parse tree(s) and [[2]] different derivations. Each of these derivations has [[3]] steps, and [[4]] of them are mixed, that is, neither leftmost nor rightmost.',
+			'Consider the string `a a b b` and its derivations from `S` in this grammar. Two derivations are different when their sequences of sentential forms differ. Write each answer as a number in digits.\n\nThe string has [[1]] parse tree(s) and [[2]] different derivations. Each of these derivations has [[3]] steps, and [[4]] of them are mixed, that is, neither leftmost nor rightmost.',
 		code: TWO_CHAINS,
 		blanks: [
 			{ label: 'Number of parse trees', answer: '1', match: 'number' },
@@ -573,18 +575,18 @@ export const questions: Question[] = [
 		kind: 'open',
 		topic: 'grammars',
 		prompt:
-			'A string `w` has two different derivations in a grammar `G`. Explain why this alone does **not** show that `G` is ambiguous. Then state what about the derivations of `w` would show it, and why that is enough.',
+			'A string `w` has two different derivations in a grammar `G`. Explain why this alone does **not** show that `G` is ambiguous. Then state what about the **leftmost** derivations of `w` would show it, and why that is enough.',
 		answer:
-			'A derivation fixes the order in which the non-terminals are replaced, and the parse tree it defines does not record that order. One parse tree therefore has many derivations in general, for example its leftmost and its rightmost derivation, and the two derivations of `w` may define the same tree. `G` is ambiguous if some string has more than one parse tree. `w` would show that by having two different leftmost derivations (or two different rightmost derivations): each parse tree has exactly one leftmost derivation, so these would be two parse trees of `w`.',
+			'A derivation fixes the order in which the non-terminals are replaced, and the parse tree it defines does not record that order. One parse tree therefore has many derivations in general, for example its leftmost and its rightmost derivation, and the two derivations of `w` may define the same tree. `G` is ambiguous if some string has more than one parse tree. `w` would show that by having two different leftmost derivations: each parse tree has exactly one leftmost derivation, so these would define two different parse trees of `w`.',
 		rubric: [
 			'Two derivations may differ only in the order of the replacements and then define the same parse tree.',
 			'Ambiguity is defined by parse trees: more than one parse tree for some string.',
-			'Two different leftmost derivations of `w` (or two different rightmost derivations) would show it.',
-			'That test works because each parse tree has exactly one leftmost (and one rightmost) derivation.'
+			'Two different leftmost derivations of `w` would show it.',
+			'That is enough because each parse tree has exactly one leftmost derivation, so two different leftmost derivations define two different parse trees.'
 		],
 		cite: { deck: '10', slide: 6 },
 		explanation:
-			'The slides define ambiguity as more than one parse tree for some string and give the equivalent test of more than one leftmost derivation. A derivation defines a parse tree, but one tree has many derivations, so counting derivations of any kind proves nothing.',
+			'The slides define ambiguity as more than one parse tree for some string and give the equivalent test of more than one leftmost derivation for some string. A derivation defines a parse tree, but one tree has many derivations, so two derivations in general prove nothing; two leftmost derivations do, because a tree has only one.',
 		group: 'grammars-ambiguity-and-derivations',
 		tool: 'ambiguity'
 	},
@@ -676,11 +678,11 @@ export const questions: Question[] = [
 			'In this grammar from the slides, `int + int + int` has only one parse tree, the one that groups the string as `( int + int ) + int`. Explain from the productions why the grouping `int + ( int + int )` has no parse tree, and name the associativity that the form of `E → E + T` gives `+`.',
 		code: CASCADE,
 		answer:
-			'A `T` derives `T * F` or `F`, and an `F` derives `int` or `( E )`, so a `T` cannot derive a `+` that is outside parentheses. The string has such a `+`, so the root must apply `E → E + T`, and the `T` to the right of that `+` can derive only the last `int`: the `+` at the root is the last `+` of the string. The left child `E` then derives `int + int`, which is the grouping `( int + int ) + int`. The grouping `int + ( int + int )` would need `int + int` to the right of the root `+`, under a `T`, which is impossible. The recursion of `E → E + T` is on the left, and that makes `+` left-associative.',
+			'A `T` derives `T * F` or `F`, and an `F` derives `int` or `( E )`, so a `T` cannot derive a `+` that is outside parentheses. The root therefore cannot apply `E → T`, whose `T` would derive both `+`; it applies `E → E + T`. The grouping `int + ( int + int )` would need the `T` of that production, to the right of the root `+`, to derive `int + int`, which is impossible. The recursion of `E → E + T` is on the left, and that makes `+` left-associative.',
 		rubric: [
 			'A `T` (through `T * F`, `F`, `int`, `( E )`) cannot derive a `+` outside parentheses.',
-			'The root applies `E → E + T`, and its `T` derives only the last `int`, so the `+` at the root is the last `+`.',
-			'The left child `E` derives `int + int`; the other grouping would need `int + int` under the `T`.',
+			'The root cannot apply `E → T`, whose `T` would derive both `+`; it applies `E → E + T`.',
+			'The grouping `int + ( int + int )` would need the `T` of the root’s `E → E + T` to derive `int + int`, which has a `+` outside parentheses.',
 			'Names it: `E → E + T` is recursive on the left, which makes `+` left-associative.'
 		],
 		cite: { deck: '10', slide: [7, 10] },
