@@ -870,7 +870,7 @@ void f (int a) {
 		topic: 'semantic',
 		group: 'semantic-method2-levels',
 		prompt:
-			'Each symbol-table entry of the slides holds the nesting level of its declaration, and a current level number is kept while the scopes are processed. Select every statement about the level number that is true by the slides.',
+			'Each symbol-table entry of the slides holds the nesting level of its declaration. Select every statement about level numbers that is true by the slides.',
 		options: [
 			{
 				text: 'In Method 2, the hash table of lists, the level number is used for detecting multiple declarations.',

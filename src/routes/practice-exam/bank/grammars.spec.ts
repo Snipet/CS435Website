@@ -73,7 +73,7 @@ function sentenceOf(g: Grammar, text: string): string[] | null {
 	return diagnostics.length > 0 ? null : tokens;
 }
 
-const written = (form: SententialForm): string => form.join(' ');
+const written = (form: readonly string[]): string => form.join(' ');
 const unmarked = (text: string): string => text.replaceAll('`', '').trim();
 
 /** Every step that turns `from` into `to`: the position replaced and the production used. */
